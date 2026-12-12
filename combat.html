@@ -3,6 +3,11 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#090d18" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Nexus Arena" />
   <title>Nexus Arena 2D & 3D — 55 Niveaux + 5 Super Boss 3D</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -729,6 +734,98 @@
   </div>
 
   <script>
+    /**
+     * =========================================================================
+     * 0. COUCHE PWA / MANIFESTE & SERVICE WORKER (INSTALLATION ÉCRAN D'ACCUEIL)
+     * =========================================================================
+     */
+    (function setupPwaInstallLayer() {
+          const iconSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192">
+        <defs>
+          <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#0ea5e9"/>
+            <stop offset="100%" stop-color="#4f46e5"/>
+          </linearGradient>
+          <linearGradient id="blade" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#ffffff"/>
+            <stop offset="100%" stop-color="#cbd5e1"/>
+          </linearGradient>
+        </defs>
+        <rect width="192" height="192" rx="42" fill="#090d18"/>
+        <rect x="14" y="14" width="164" height="164" rx="34" fill="url(#bg)" opacity="0.22" stroke="#38bdf8" stroke-width="4"/>
+
+        <!-- Épée 1 (haut-gauche vers bas-droite) -->
+        <g stroke="#090d18" stroke-width="3" stroke-linejoin="round">
+          <polygon points="44,36 56,36 126,106 114,118" fill="url(#blade)"/>
+          <rect x="108" y="114" width="34" height="10" rx="4" transform="rotate(45 125 119)" fill="#facc15"/>
+          <rect x="134" y="132" width="12" height="22" rx="4" transform="rotate(45 140 143)" fill="#f97316"/>
+          <circle cx="152" cy="154" r="7" fill="#facc15"/>
+        </g>
+
+        <!-- Épée 2 (haut-droite vers bas-gauche) -->
+        <g stroke="#090d18" stroke-width="3" stroke-linejoin="round">
+          <polygon points="148,36 136,36 66,106 78,118" fill="url(#blade)"/>
+          <rect x="50" y="114" width="34" height="10" rx="4" transform="rotate(-45 67 119)" fill="#facc15"/>
+          <rect x="46" y="132" width="12" height="22" rx="4" transform="rotate(-45 52 143)" fill="#f97316"/>
+          <circle cx="40" cy="154" r="7" fill="#facc15"/>
+        </g>
+      </svg>`;
+
+      const iconDataUrl = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(iconSvg);
+
+      const appleLink = document.createElement('link');
+      appleLink.rel = 'apple-touch-icon';
+      appleLink.href = iconDataUrl;
+      document.head.appendChild(appleLink);
+
+      const manifestObj = {
+        name: 'Nexus Arena 2D & 3D',
+        short_name: 'Nexus Arena',
+        description: '55 Niveaux + 5 Super Boss 3D',
+        start_url: './',
+        scope: './',
+        display: 'standalone',
+        orientation: 'portrait',
+        background_color: '#070a12',
+        theme_color: '#090d18',
+        icons: [
+          {
+            src: iconDataUrl,
+            sizes: '192x192',
+            type: 'image/svg+xml',
+            purpose: 'any maskable'
+          }
+        ]
+      };
+
+      const manifestBlob = new Blob([JSON.stringify(manifestObj)], { type: 'application/manifest+json' });
+      const manifestUrl = URL.createObjectURL(manifestBlob);
+      const manifestLink = document.createElement('link');
+      manifestLink.rel = 'manifest';
+      manifestLink.href = manifestUrl;
+      document.head.appendChild(manifestLink);
+
+      if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+        const swCode = `
+          self.addEventListener('install', (event) => {
+            event.waitUntil(self.skipWaiting());
+          });
+          self.addEventListener('activate', (event) => {
+            event.waitUntil(self.clients.claim());
+          });
+          self.addEventListener('fetch', (event) => {
+            if (event.request.method !== 'GET') return;
+            event.respondWith(
+              fetch(event.request).catch(() => caches.match(event.request))
+            );
+          });
+        `;
+        const swBlob = new Blob([swCode], { type: 'application/javascript' });
+        const swUrl = URL.createObjectURL(swBlob);
+        navigator.serviceWorker.register(swUrl, { scope: './' }).catch(() => {});
+      }
+    })();
+
     /**
      * =========================================================================
      * 1. AFFINITÉS ÉLÉMENTAIRES & RARETÉS (LÉGENDAIRE > ÉPIQUE > RARE > COMMUN)
