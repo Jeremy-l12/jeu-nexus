@@ -1,0 +1,3221 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Nexus Arena 2D & 3D — 55 Niveaux + 5 Super Boss 3D</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Orbitron:wght@700;800;900&display=swap" rel="stylesheet">
+  <style>
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      font-family: 'Inter', sans-serif;
+      background-color: #070a12;
+      color: #f8fafc;
+      min-height: 100dvh;
+      overflow-x: hidden;
+    }
+
+    .font-display {
+      font-family: 'Orbitron', sans-serif;
+    }
+
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    .studio-arena {
+      background: radial-gradient(circle at 50% 52%, #1b243b 0%, #0d1322 62%, #070a12 100%);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .boss3d-arena {
+      background: radial-gradient(circle at 50% 26%, #24183d 0%, #0f1629 58%, #070a12 100%);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .ground-shadow {
+      background: radial-gradient(ellipse at center, rgba(0, 0, 0, 0.85) 0%, rgba(0, 0, 0, 0.28) 55%, transparent 75%);
+    }
+
+    @keyframes idleBobLeft {
+      0%, 100% { transform: translateY(0px) scale(1); }
+      50% { transform: translateY(-5px) scale(1.015); }
+    }
+    @keyframes idleBobRight {
+      0%, 100% { transform: translateY(0px) scaleX(-1) scaleY(1); }
+      50% { transform: translateY(-5px) scaleX(-1.015) scaleY(1.015); }
+    }
+    .fighter-idle-left { animation: idleBobLeft 2.4s ease-in-out infinite; }
+    .fighter-idle-right { animation: idleBobRight 2.4s ease-in-out infinite; }
+
+    @keyframes floatDmg {
+      0% { opacity: 0; transform: translateY(6px) scale(0.75); }
+      14% { opacity: 1; transform: translateY(-10px) scale(1.22); }
+      82% { opacity: 1; transform: translateY(-42px) scale(1); }
+      100% { opacity: 0; transform: translateY(-58px) scale(0.9); }
+    }
+    .dmg-popup {
+      animation: floatDmg 0.95s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+      pointer-events: none;
+    }
+
+    @keyframes ultGlow {
+      0%, 100% { box-shadow: 0 0 12px rgba(250, 204, 21, 0.55); }
+      50% { box-shadow: 0 0 26px rgba(250, 204, 21, 0.98); }
+    }
+    .ult-ready { animation: ultGlow 1.15s infinite; }
+
+    @keyframes portalSpin {
+      0% { transform: rotate(0deg) scale(0.96); }
+      50% { transform: rotate(180deg) scale(1.04); }
+      100% { transform: rotate(360deg) scale(0.96); }
+    }
+    .portal-ring { animation: portalSpin 8s linear infinite; }
+
+    @keyframes summonEntrance {
+      0% {
+        opacity: 0;
+        transform: scale(0.18) translateY(34px) rotate(-14deg);
+        filter: brightness(3.2) saturate(1.8) drop-shadow(0 0 28px rgba(250, 204, 21, 0.95));
+      }
+      55% {
+        opacity: 1;
+        transform: scale(1.16) translateY(-6px) rotate(3deg);
+        filter: brightness(1.6) saturate(1.4) drop-shadow(0 0 22px rgba(56, 189, 248, 0.85));
+      }
+      80% {
+        transform: scale(0.96) translateY(2px) rotate(-1deg);
+      }
+      100% {
+        opacity: 1;
+        transform: scale(1) translateY(0) rotate(0deg);
+        filter: brightness(1) saturate(1);
+      }
+    }
+    @keyframes summonFlashSweep {
+      0% { transform: translateX(-140%) skewX(-22deg); opacity: 0.9; }
+      100% { transform: translateX(240%) skewX(-22deg); opacity: 0; }
+    }
+    .summon-spectacular {
+      animation: summonEntrance 0.78s cubic-bezier(0.16, 1, 0.3, 1) both;
+    }
+    .summon-shimmer::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.65), transparent);
+      animation: summonFlashSweep 0.85s ease-out forwards;
+      pointer-events: none;
+    }
+
+    @keyframes zoomPop {
+      0% { opacity: 0; transform: scale(0.75); }
+      100% { opacity: 1; transform: scale(1); }
+    }
+    .zoom-pop { animation: zoomPop 0.22s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+
+    .rarity-Commun { border-color: #94a3b8; }
+    .rarity-Rare { border-color: #38bdf8; box-shadow: inset 0 0 12px rgba(56, 189, 248, 0.25); }
+    .rarity-Epique { border-color: #c084fc; box-shadow: inset 0 0 14px rgba(192, 132, 252, 0.35); }
+    .rarity-Legendaire { border-color: #f5b942; box-shadow: 0 0 12px rgba(245, 185, 66, 0.28), inset 0 0 16px rgba(245, 185, 66, 0.35); }
+  </style>
+</head>
+<body class="flex flex-col min-h-[100dvh] bg-[#070a12] text-slate-100">
+
+  <!-- ================= EN-TÊTE GLOBAL ================= -->
+  <header class="sticky top-0 z-30 bg-[#090d18]/95 backdrop-blur-md border-b border-slate-800 px-2 py-2 flex items-center justify-between gap-1">
+    <div class="flex items-center gap-1.5 min-w-0">
+      <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-sky-500 to-indigo-600 flex items-center justify-center font-display font-black text-xs text-white shrink-0 shadow">
+        <span id="hud-cmd-level">1</span>
+      </div>
+      <div class="min-w-0">
+        <div class="flex items-center gap-1">
+          <span class="font-display font-extrabold text-[10px] sm:text-[11px] text-white tracking-wide">NEXUS 2D/3D</span>
+          <span id="hud-cmd-xp-text" class="text-[9px] text-cyan-300 font-bold">0/100 XP</span>
+        </div>
+        <div class="w-14 sm:w-20 h-1.5 bg-slate-800 rounded-full overflow-hidden mt-0.5">
+          <div id="hud-cmd-xp-bar" class="h-full bg-gradient-to-r from-cyan-400 to-indigo-500 transition-all duration-300" style="width: 0%"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="flex items-center gap-1 shrink-0">
+      <div class="flex items-center gap-1 bg-slate-900 border border-amber-500/30 px-1.5 py-1 rounded-lg" title="Pièces">
+        <span class="w-2 h-2 rounded-full bg-amber-400"></span>
+        <span id="hud-gold" class="text-[10px] font-bold text-amber-300">0</span>
+      </div>
+      <div class="flex items-center gap-1 bg-slate-900 border border-purple-500/30 px-1.5 py-1 rounded-lg" title="Iso-8">
+        <span class="w-2 h-2 rotate-45 bg-purple-400"></span>
+        <span id="hud-iso" class="text-[10px] font-bold text-purple-300">0</span>
+      </div>
+      <div class="flex items-center gap-1 bg-slate-900 border border-cyan-500/30 px-1.5 py-1 rounded-lg" title="Orbes">
+        <span class="w-2 h-2 rounded-full bg-cyan-400"></span>
+        <span id="hud-orbs" class="text-[10px] font-bold text-cyan-300">0</span>
+      </div>
+
+      <button id="btn-open-sheets-modal" class="px-1.5 py-1.5 rounded-lg bg-sky-600/20 hover:bg-sky-600/30 border border-sky-500/40 text-[10px] font-bold text-sky-300 flex items-center gap-1 transition" title="Importer les planches (10 ou 15 héros)">
+        <span>🖼️</span>
+        <span id="hud-roster-total-badge">55 H</span>
+      </button>
+
+      <button id="btn-toggle-cutout" class="px-1.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[10px] font-bold text-emerald-300 transition" title="Détourage automatique">
+        <span id="cutout-badge">✂️</span>
+      </button>
+
+      <button id="btn-open-reset-modal" class="px-1.5 py-1.5 rounded-lg bg-rose-950/70 hover:bg-rose-900/70 border border-rose-500/40 text-[10px] font-bold text-rose-300 transition" title="Recommencer le jeu (Reset)">
+        🔄
+      </button>
+
+      <button id="btn-mute" aria-label="Son" class="p-1.5 rounded-lg bg-slate-800 border border-slate-700 text-amber-300">
+        <svg id="icon-vol-on" class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5zM15.54 8.46a5 5 0 010 7.07M19.07 4.93a10 10 0 010 14.14"/>
+        </svg>
+        <svg id="icon-vol-off" class="w-3.5 h-3.5 hidden text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5zM23 9l-6 6M17 9l6 6"/>
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- ================= CONTENU PRINCIPAL ================= -->
+  <main id="main-tabs" class="flex-1 overflow-y-auto no-scrollbar max-w-4xl w-full mx-auto pb-20">
+
+    <!-- ONGLET 1 : HISTOIRE -->
+    <section id="tab-story" class="p-3 space-y-3">
+      <div class="rounded-2xl bg-gradient-to-r from-[#121a2f] via-[#17223d] to-[#121a2f] border border-sky-500/30 p-3 flex items-center justify-between gap-3">
+        <div class="min-w-0">
+          <div class="flex items-center gap-2 flex-wrap">
+            <span class="px-2 py-0.5 rounded text-[10px] font-display font-bold bg-sky-500/20 text-sky-300 border border-sky-500/30">
+              CAMPAGNE
+            </span>
+            <span id="story-progress-badge" class="text-[11px] font-bold text-amber-300">0 / 60 Combats</span>
+            <span class="px-1.5 py-0.5 rounded text-[9px] font-bold bg-purple-500/20 text-purple-300 border border-purple-500/30">
+              5 SUPER BOSS 3D
+            </span>
+          </div>
+          <h2 class="font-display font-extrabold text-sm sm:text-base text-white mt-1 truncate">
+            Tour des 55 Champions & Super Boss 3D
+          </h2>
+          <p class="text-[11px] text-slate-300 mt-0.5">
+            Cliquez sur un adversaire pour voir sa fiche. Tous les 10 niveaux, affrontez un Super Boss 3D avec 3 héros !
+          </p>
+        </div>
+        <button id="btn-open-free-duel-modal" class="shrink-0 px-3 py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-orange-600 font-display font-black text-[11px] text-slate-950 shadow active:scale-95 transition">
+          ⚔️ Duel Libre
+        </button>
+      </div>
+
+      <div class="rounded-2xl bg-[#111727] border border-slate-800 p-2.5 flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <img id="story-champion-img" src="" alt="Champion" class="w-12 h-12 rounded-xl object-contain bg-slate-950 border border-sky-400/40 p-0.5 shrink-0" />
+          <div class="min-w-0">
+            <div class="text-[10px] font-bold uppercase text-sky-400">Champion Actif</div>
+            <div id="story-champion-name" class="font-display font-bold text-xs sm:text-sm text-white truncate">Chronos • Niv.1</div>
+            <div id="story-champion-stats" class="text-[10px] text-slate-400 truncate">115 PV • ATQ 84 • VIT 78</div>
+          </div>
+        </div>
+        <button id="btn-switch-champion" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-slate-200 shrink-0">
+          Changer
+        </button>
+      </div>
+
+      <div id="chapters-container" class="space-y-2"></div>
+    </section>
+
+    <!-- ONGLET 2 : ROSTER DES HÉROS -->
+    <section id="tab-heroes" class="hidden p-3 space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-2 bg-[#111727] border border-slate-800 rounded-2xl p-2.5">
+        <div>
+          <h2 id="roster-title" class="font-display font-extrabold text-sm text-white">ROSTER DES 55 HÉROS</h2>
+          <p class="text-[11px] text-slate-400">
+            Débloqués : <strong id="roster-unlocked-count" class="text-emerald-300">0 / 55</strong> • Légendaire > Épique > Rare > Commun.
+          </p>
+        </div>
+        <select id="filter-element" class="bg-slate-900 border border-slate-700 rounded-xl px-2.5 py-1.5 text-xs font-semibold text-slate-200">
+          <option value="ALL">Tous les éléments</option>
+          <option value="Temps">Temps</option>
+          <option value="Cosmique">Cosmique</option>
+          <option value="Énergie">Énergie</option>
+          <option value="Stellaire">Stellaire</option>
+          <option value="Feu">Feu</option>
+          <option value="Ciel">Ciel</option>
+          <option value="Ombre">Ombre</option>
+          <option value="Instinct">Instinct</option>
+          <option value="Atome">Atome</option>
+          <option value="Glace">Glace</option>
+          <option value="Lumière">Lumière</option>
+          <option value="Vitesse">Vitesse</option>
+          <option value="Son">Son</option>
+          <option value="Nature">Nature</option>
+          <option value="Océan">Océan</option>
+        </select>
+      </div>
+
+      <div id="heroes-grid" class="grid grid-cols-3 sm:grid-cols-5 gap-2"></div>
+    </section>
+
+    <!-- ONGLET 3 : PORTAIL D'INVOCATION -->
+    <section id="tab-summon" class="hidden p-3 space-y-4">
+      <div class="rounded-3xl bg-[#111727] border border-slate-800 p-4 text-center space-y-3">
+        <span class="inline-block px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-purple-500/20 text-purple-300 border border-purple-500/40">
+          Portail des Champions
+        </span>
+        <h2 class="font-display font-black text-lg text-white">INVOCATION DE HÉROS</h2>
+        <p class="text-xs text-slate-300 max-w-md mx-auto">
+          Arrivée spectaculaire du héros invoqué ! Cliquez sur une carte invoquée pour l'agrandir en plein écran.
+        </p>
+
+        <div class="relative mx-auto w-40 h-40 flex items-center justify-center my-2">
+          <div class="absolute inset-0 rounded-full border-2 border-dashed border-cyan-400/50 portal-ring"></div>
+          <div class="absolute inset-3 rounded-full border-2 border-amber-400/60 portal-ring" style="animation-direction: reverse; animation-duration: 5s;"></div>
+          <div class="w-24 h-24 rounded-full bg-slate-950 border-2 border-sky-400/60 flex flex-col items-center justify-center shadow-xl">
+            <span id="portal-hero-count" class="font-display font-black text-sm text-sky-300">55 HÉROS</span>
+            <span class="text-[10px] text-amber-300 font-bold mt-0.5">PORTAIL ACTIF</span>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2.5 max-w-md mx-auto">
+          <button id="btn-summon-1" class="p-3 rounded-2xl bg-gradient-to-b from-sky-600 to-indigo-700 border border-sky-400/40 active:scale-95 transition">
+            <div class="font-display font-bold text-xs text-white">INVOQUER x1</div>
+            <div class="text-[11px] font-bold text-cyan-200 mt-1">100 Orbes</div>
+          </button>
+
+          <button id="btn-summon-5" class="p-3 rounded-2xl bg-gradient-to-b from-amber-500 to-orange-600 border border-yellow-300/60 active:scale-95 transition">
+            <div class="font-display font-bold text-xs text-slate-950">INVOQUER x5</div>
+            <div class="text-[11px] font-extrabold text-slate-900 mt-1">450 Orbes</div>
+          </button>
+        </div>
+      </div>
+
+      <div id="summon-results-box" class="hidden rounded-2xl bg-[#111727] border border-amber-400/40 p-3 space-y-2.5">
+        <h3 class="font-display font-bold text-xs text-amber-300 text-center uppercase">✨ Invocation Réussie (Cliquez pour agrandir)</h3>
+        <div id="summon-results-grid" class="grid grid-cols-3 sm:grid-cols-5 gap-2"></div>
+      </div>
+    </section>
+
+    <!-- ONGLET 4 : DÉFIS À PALIERS -->
+    <section id="tab-quests" class="hidden p-3 space-y-3">
+      <div class="rounded-2xl bg-gradient-to-r from-amber-500/20 to-orange-600/20 border border-amber-500/30 p-3 flex items-center justify-between gap-2">
+        <div>
+          <h2 class="font-display font-extrabold text-sm text-amber-300">DÉFIS & EXPLOITS PAR PALIERS</h2>
+          <p class="text-[11px] text-slate-300">Chaque palier atteint débloque des récompenses et passe au palier suivant (ex: 5 → 20 → 50 → 100).</p>
+        </div>
+        <button id="btn-claim-supply" class="px-3 py-2 rounded-xl bg-amber-500 text-slate-950 font-display font-black text-[11px] shadow active:scale-95 shrink-0">
+          🎁 Pack Bonus
+        </button>
+      </div>
+
+      <div id="quests-container" class="space-y-2.5"></div>
+    </section>
+  </main>
+
+  <!-- ================= BARRE DE NAVIGATION BAS ================= -->
+  <nav id="bottom-tabs-nav" class="fixed bottom-0 inset-x-0 z-30 bg-[#090d18]/95 backdrop-blur-md border-t border-slate-800 px-2 py-1.5">
+    <div class="max-w-4xl mx-auto grid grid-cols-4 gap-1">
+      <button data-tab="story" class="tab-nav-btn flex flex-col items-center py-1.5 rounded-xl text-sky-400 bg-sky-500/10">
+        <span class="text-base leading-none">📖</span>
+        <span class="text-[10px] font-bold mt-1">Histoire</span>
+      </button>
+      <button data-tab="heroes" class="tab-nav-btn flex flex-col items-center py-1.5 rounded-xl text-slate-400">
+        <span class="text-base leading-none">🦸</span>
+        <span id="nav-heroes-label" class="text-[10px] font-bold mt-1">55 Héros</span>
+      </button>
+      <button data-tab="summon" class="tab-nav-btn flex flex-col items-center py-1.5 rounded-xl text-slate-400">
+        <span class="text-base leading-none">✨</span>
+        <span class="text-[10px] font-bold mt-1">Invocation</span>
+      </button>
+      <button data-tab="quests" class="tab-nav-btn relative flex flex-col items-center py-1.5 rounded-xl text-slate-400">
+        <span id="quest-dot" class="hidden absolute top-1 right-5 w-2 h-2 rounded-full bg-rose-500"></span>
+        <span class="text-base leading-none">🏆</span>
+        <span class="text-[10px] font-bold mt-1">Défis</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- ================= MODALE DUEL LIBRE (1v1 OU SUPER BOSS 3D EN TEST RAPIDE) ================= -->
+  <div id="free-duel-modal" class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="w-full max-w-sm rounded-3xl bg-[#111727] border border-amber-400/40 p-4 space-y-3 shadow-2xl">
+      <div class="flex items-center justify-between">
+        <h3 class="font-display font-extrabold text-sm text-amber-300">⚔️ DUEL LIBRE & TEST 3D</h3>
+        <button id="btn-close-free-duel" class="w-8 h-8 rounded-full bg-slate-800 text-slate-300 font-bold">✕</button>
+      </div>
+      <p class="text-[11px] text-slate-300">Affrontez un héros en 1v1 (choisi ou aléatoire) ou testez directement un Super Boss 3D avec 3 héros.</p>
+
+      <div>
+        <label class="block text-[10px] font-bold uppercase text-slate-400 mb-1">Adversaire 1v1</label>
+        <select id="free-duel-enemy-select" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs font-bold text-white"></select>
+      </div>
+
+      <div class="grid grid-cols-2 gap-2 pt-1">
+        <button id="btn-start-random-duel" class="py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 font-display font-bold text-xs text-cyan-300 active:scale-95">
+          🎲 1v1 Aléatoire
+        </button>
+        <button id="btn-start-chosen-duel" class="py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-orange-600 font-display font-black text-xs text-slate-950 active:scale-95">
+          ⚔️ Duel 1v1
+        </button>
+      </div>
+
+      <div class="pt-2 border-t border-slate-800 space-y-1.5">
+        <div class="text-[10px] font-bold uppercase text-purple-300">Test Rapide Super Boss 3D (3 Héros)</div>
+        <div class="grid grid-cols-1 gap-1.5" id="free-duel-boss3d-buttons"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= MODALE SÉLECTION DE 3 HÉROS POUR SUPER BOSS 3D ================= -->
+  <div id="squad3-modal" class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-sm flex items-center justify-center p-3 overflow-y-auto">
+    <div class="w-full max-w-md rounded-3xl bg-[#111727] border border-purple-400/50 p-4 space-y-3 shadow-2xl my-auto">
+      <div class="flex items-center justify-between">
+        <div>
+          <span class="text-[10px] font-bold uppercase text-purple-300">COMBAT 3D • ESCOUADE DE 3</span>
+          <h3 id="squad3-boss-title" class="font-display font-extrabold text-sm text-white">SUPER BOSS 3D</h3>
+        </div>
+        <button id="btn-close-squad3-modal" class="w-8 h-8 rounded-full bg-slate-800 text-slate-300 font-bold">✕</button>
+      </div>
+
+      <p class="text-[11px] text-slate-300">
+        Sélectionnez <strong>3 héros débloqués</strong> (<strong id="squad3-count-label" class="text-amber-300">0 / 3</strong>). Chaque héros a sa propre vie et sa propre jauge Ultime.
+      </p>
+
+      <div id="squad3-picker-grid" class="grid grid-cols-3 gap-2 max-h-60 overflow-y-auto pr-1"></div>
+
+      <button id="btn-launch-squad3-battle" disabled class="w-full py-2.5 rounded-xl bg-gradient-to-r from-purple-600 to-indigo-600 font-display font-black text-xs text-white disabled:opacity-40 active:scale-95">
+        🚀 Lancer le Combat 3D (3 vs 1)
+      </button>
+    </div>
+  </div>
+
+  <!-- ================= MODALE CONFIRMATION RESET ================= -->
+  <div id="reset-modal" class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="w-full max-w-xs rounded-3xl bg-[#121726] border border-rose-500/40 p-5 text-center space-y-3 shadow-2xl">
+      <div class="text-3xl">🔄</div>
+      <h3 class="font-display font-black text-base text-white">RECOMMENCER LE JEU ?</h3>
+      <p class="text-xs text-slate-300 leading-relaxed">
+        La sauvegarde locale est automatique. Réinitialiser remettra à zéro vos combats, ressources, XP, défis et niveaux de héros.
+      </p>
+      <div class="flex flex-col gap-2 pt-1">
+        <button id="btn-confirm-reset" class="w-full py-2.5 rounded-xl bg-gradient-to-r from-rose-600 to-red-600 font-display font-bold text-xs text-white active:scale-95">
+          Oui, tout réinitialiser
+        </button>
+        <button id="btn-cancel-reset" class="w-full py-2 rounded-xl bg-slate-800 text-xs font-bold text-slate-300">
+          Annuler
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= MODALE IMPORT DES 4 PLANCHES ================= -->
+  <div id="sheets-modal" class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-sm flex items-center justify-center p-3 overflow-y-auto">
+    <div class="w-full max-w-lg rounded-3xl bg-[#111727] border border-sky-500/40 p-4 space-y-3 shadow-2xl my-auto">
+      <div class="flex items-center justify-between">
+        <div>
+          <h3 class="font-display font-extrabold text-sm sm:text-base text-white">IMPORT DES 4 PLANCHES</h3>
+          <p id="sheets-total-summary" class="text-[11px] text-emerald-300 font-bold">Total configuré : 55 personnages (plage 40 à 60)</p>
+        </div>
+        <button id="btn-close-sheets-modal" class="w-8 h-8 rounded-full bg-slate-800 text-slate-300 font-bold">✕</button>
+      </div>
+
+      <p class="text-[11px] text-slate-300 leading-relaxed">
+        Choisissez pour chaque planche <strong>15 héros (5×3)</strong> ou <strong>10 héros (5×2)</strong>. Les 4 planches sont sauvegardées dans IndexedDB.
+      </p>
+
+      <div id="sheets-slots-list" class="space-y-2"></div>
+
+      <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+        <label class="cursor-pointer px-3 py-2 rounded-xl bg-sky-600/25 hover:bg-sky-600/35 border border-sky-400/50 text-xs font-bold text-sky-200 flex items-center gap-1.5">
+          <span>📂 Importer plusieurs images</span>
+          <input id="input-multi-sheets" type="file" accept="image/*" multiple class="hidden" />
+        </label>
+
+        <button id="btn-reset-sheets-config" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-slate-300">
+          Défaut (55)
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= OVERLAY DIALOGUE HISTOIRE ================= -->
+  <div id="dialogue-modal" class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-sm flex items-end sm:items-center justify-center p-4">
+    <div class="w-full max-w-md rounded-3xl bg-[#111727] border border-sky-500/40 p-4 space-y-3 shadow-2xl">
+      <div class="flex items-center gap-3">
+        <img id="dialogue-avatar" src="" alt="Speaker" class="w-14 h-14 rounded-2xl object-contain bg-slate-950 border border-sky-400/40 p-0.5 shrink-0" />
+        <div>
+          <span id="dialogue-tag" class="text-[10px] font-display font-bold uppercase text-amber-300">COMBAT 1</span>
+          <h3 id="dialogue-speaker" class="font-display font-extrabold text-base text-white">CHRONOS</h3>
+        </div>
+      </div>
+      <p id="dialogue-body" class="text-xs sm:text-sm text-slate-200 leading-relaxed min-h-[56px]"></p>
+      <div class="flex items-center justify-between pt-1">
+        <button id="btn-dialogue-skip" class="text-xs text-slate-400 px-3 py-2">Passer</button>
+        <button id="btn-dialogue-next" class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-sky-500 to-indigo-600 font-display font-bold text-xs text-white active:scale-95">
+          Continuer →
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= MODALE DÉTAIL, AFFINITÉS & AMÉLIORATION ================= -->
+  <div id="hero-modal" class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="w-full max-w-sm rounded-3xl bg-[#111727] border border-slate-700 p-4 space-y-3 shadow-2xl relative">
+      <button id="btn-close-hero-modal" class="absolute top-3.5 right-3.5 w-8 h-8 rounded-full bg-slate-800 text-slate-300 font-bold">✕</button>
+      <div class="flex items-center gap-3">
+        <button id="btn-hm-zoom-img" type="button" class="relative group w-20 h-20 rounded-2xl bg-slate-950 border-2 p-1 shrink-0 overflow-hidden" title="Cliquer pour agrandir">
+          <img id="hm-img" src="" alt="Héros" class="w-full h-full object-contain" />
+          <span class="absolute bottom-0.5 right-0.5 px-1 rounded bg-black/80 text-[9px] font-bold text-cyan-300">🔍</span>
+        </button>
+        <div class="min-w-0">
+          <span id="hm-rarity" class="inline-block px-2 py-0.5 rounded text-[10px] font-bold bg-amber-500/20 text-amber-300">Légendaire</span>
+          <h3 id="hm-name" class="font-display font-black text-base text-white truncate mt-0.5">CHRONOS</h3>
+          <p id="hm-lvl-info" class="text-xs font-bold text-emerald-300">Niveau 1 • Temps</p>
+          <p class="text-[10px] text-cyan-300 mt-0.5">Appuyez sur l'image pour agrandir</p>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-4 gap-1.5 text-center bg-slate-900/90 p-2 rounded-xl border border-slate-800 text-[10px]">
+        <div><span class="text-slate-400 block">PV</span><strong id="hm-hp" class="text-emerald-300">115</strong></div>
+        <div><span class="text-slate-400 block">ATQ</span><strong id="hm-atk" class="text-rose-300">84</strong></div>
+        <div><span class="text-slate-400 block">DÉF</span><strong id="hm-def" class="text-sky-300">86</strong></div>
+        <div><span class="text-slate-400 block">VIT</span><strong id="hm-spd" class="text-amber-300">78</strong></div>
+      </div>
+
+      <div class="text-xs bg-slate-900/80 p-2.5 rounded-xl border border-slate-800 space-y-1.5">
+        <div>
+          <span class="text-emerald-300 font-bold">▲ Fort contre (+25% ATQ / +15% DÉF) :</span>
+          <div id="hm-strong-against" class="text-emerald-200 font-semibold mt-0.5"></div>
+        </div>
+        <div>
+          <span class="text-rose-400 font-bold">▼ Faible contre (-20% ATQ / -15% DÉF) :</span>
+          <div id="hm-weak-against" class="text-rose-200 font-semibold mt-0.5"></div>
+        </div>
+        <div class="pt-1 border-t border-slate-800 space-y-0.5">
+          <div><span class="text-purple-300 font-bold">Spéciale :</span> <span id="hm-special" class="text-white"></span></div>
+          <div><span class="text-amber-300 font-bold">Ultime :</span> <span id="hm-ult" class="text-white"></span></div>
+        </div>
+      </div>
+
+      <div id="hm-actions-box" class="flex flex-col gap-2 pt-1">
+        <button id="btn-hm-upgrade" class="w-full py-2.5 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-600 font-display font-bold text-xs text-slate-950 active:scale-95 transition">
+          ⬆️ Améliorer Niveau
+        </button>
+        <button id="btn-hm-set-champion" class="w-full py-2.5 rounded-xl bg-gradient-to-r from-sky-500 to-indigo-600 font-display font-bold text-xs text-white active:scale-95 transition">
+          ⭐ Définir comme Champion
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= VISIONNEUSE ZOOM PLEIN ÉCRAN ================= -->
+  <div id="image-zoom-modal" class="hidden fixed inset-0 z-[60] bg-black/92 backdrop-blur-md flex flex-col items-center justify-center p-4" onclick="closeImageZoom()">
+    <div class="max-w-sm w-full rounded-3xl bg-[#111727] border-2 border-sky-400/50 p-4 text-center space-y-3 zoom-pop shadow-2xl" onclick="event.stopPropagation()">
+      <div class="flex items-center justify-between">
+        <span id="zoom-subtitle" class="text-[11px] font-bold uppercase text-cyan-300">APERÇU HÉROS</span>
+        <button onclick="closeImageZoom()" class="w-8 h-8 rounded-full bg-slate-800 text-slate-200 font-bold">✕</button>
+      </div>
+      <div class="w-full aspect-square rounded-2xl bg-slate-950 border border-slate-800 flex items-center justify-center p-3">
+        <img id="zoom-img" src="" alt="Zoom" class="w-full h-full object-contain" />
+      </div>
+      <h3 id="zoom-title" class="font-display font-black text-lg text-white">CHRONOS</h3>
+      <button onclick="closeImageZoom()" class="w-full py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-200">
+        Fermer l'agrandissement
+      </button>
+    </div>
+  </div>
+
+  <!-- ================= ARÈNE DE COMBAT (1v1 2D OU 3 HÉROS vs SUPER BOSS 3D) ================= -->
+  <section id="screen-battle" class="hidden fixed inset-0 z-40 bg-[#090c14] flex flex-col justify-between max-w-2xl w-full mx-auto overflow-hidden">
+    <!-- HUD HAUT -->
+    <div class="bg-[#0d111d] border-b border-slate-800/90 p-2 z-20 space-y-1.5">
+      <div class="bg-slate-900/95 border border-rose-500/40 rounded-xl p-2 flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2 min-w-0 flex-1">
+          <img id="hud-enemy-avatar" src="" alt="Adversaire" class="w-10 h-10 rounded-lg object-contain bg-slate-950 border border-rose-400/40 shrink-0" />
+          <div class="min-w-0 flex-1">
+            <div class="flex items-center justify-between gap-1">
+              <span id="hud-enemy-name" class="font-display font-bold text-xs text-white truncate">Adversaire</span>
+              <span id="hud-enemy-shield" class="hidden text-xs">🛡️</span>
+            </div>
+            <div class="text-[10px] font-bold text-rose-300" id="hud-enemy-hp">130 / 130 PV</div>
+            <div class="w-full h-2 bg-slate-800 rounded-full overflow-hidden mt-0.5">
+              <div id="bar-enemy-hp" class="h-full bg-gradient-to-r from-rose-500 to-orange-400 transition-all duration-200" style="width: 100%"></div>
+            </div>
+          </div>
+        </div>
+        <div class="w-16 text-right shrink-0">
+          <div class="text-[9px] font-bold text-amber-300">ULT</div>
+          <div class="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden mt-1">
+            <div id="bar-enemy-ult" class="h-full bg-amber-400 transition-all duration-200" style="width: 0%"></div>
+          </div>
+        </div>
+      </div>
+
+      <div id="hud-player-single-box" class="bg-slate-900/90 border border-sky-500/40 rounded-xl p-2 flex items-center gap-2">
+        <img id="hud-player-avatar" src="" alt="Joueur" class="w-10 h-10 rounded-lg object-contain bg-slate-950 border border-sky-400/40 shrink-0" />
+        <div class="min-w-0 flex-1">
+          <div class="flex items-center justify-between gap-1">
+            <span id="hud-player-name" class="font-display font-bold text-xs text-white truncate">Chronos</span>
+            <span id="hud-player-shield" class="hidden text-xs">🛡️</span>
+          </div>
+          <div class="text-[10px] font-bold text-sky-300" id="hud-player-hp">115 / 115 PV</div>
+          <div class="w-full h-2 bg-slate-800 rounded-full overflow-hidden mt-0.5">
+            <div id="bar-player-hp" class="h-full bg-gradient-to-r from-emerald-400 to-sky-400 transition-all duration-200" style="width: 100%"></div>
+          </div>
+        </div>
+        <div class="w-16 text-right shrink-0">
+          <div class="text-[9px] font-bold text-amber-300">ULT</div>
+          <div class="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden mt-1">
+            <div id="bar-player-ult" class="h-full bg-gradient-to-r from-amber-500 to-yellow-300 transition-all duration-200" style="width: 0%"></div>
+          </div>
+        </div>
+      </div>
+
+      <div id="hud-squad3-strip" class="hidden grid grid-cols-3 gap-1.5"></div>
+    </div>
+
+    <!-- SCÈNE D'ARÈNE -->
+    <div id="arena-stage" class="studio-arena flex-1 min-h-[340px] sm:min-h-[430px] w-full relative overflow-hidden">
+      <button id="btn-battle-exit" class="absolute top-2.5 left-2.5 z-30 px-2.5 py-1 rounded-lg bg-slate-900/90 hover:bg-slate-800 border border-slate-700 text-[10px] font-bold text-slate-300">
+        ← Quitter
+      </button>
+
+      <div id="enemy-wait-banner" class="hidden absolute top-2.5 left-1/2 -translate-x-1/2 z-30 bg-slate-900/95 border border-rose-500/50 rounded-full px-3.5 py-1 shadow-lg flex items-center gap-2">
+        <span class="w-2 h-2 rounded-full bg-rose-500 animate-ping"></span>
+        <span class="font-display font-bold text-[10px] text-rose-200 whitespace-nowrap">Riposte adverse...</span>
+        <div class="w-12 h-1.5 bg-slate-800 rounded-full overflow-hidden">
+          <div id="enemy-wait-progress" class="h-full bg-rose-500" style="width: 0%"></div>
+        </div>
+      </div>
+
+      <div id="victory-showcase-banner" class="hidden absolute top-4 left-1/2 -translate-x-1/2 z-30 pointer-events-none w-[92%] max-w-md">
+        <div class="bg-gradient-to-r from-amber-500/95 via-yellow-400/95 to-amber-500/95 border-2 border-white rounded-2xl py-2.5 px-4 shadow-[0_0_30px_rgba(250,204,21,0.75)] text-center">
+          <div class="text-[10px] font-black uppercase tracking-[0.22em] text-slate-950">CHAMPION DE L'ARÈNE</div>
+          <div id="victory-showcase-text" class="font-display font-black text-base sm:text-xl text-slate-950 tracking-wide uppercase truncate">
+            CHRONOS — VICTOIRE !
+          </div>
+        </div>
+      </div>
+
+      <div id="ultimate-cutin" class="hidden absolute inset-x-0 top-1/3 -translate-y-1/2 z-30 pointer-events-none">
+        <div class="bg-gradient-to-r from-amber-500 via-yellow-400 to-orange-500 border-y-4 border-white py-2 px-6 shadow-2xl flex items-center justify-center gap-4">
+          <img id="cutin-hero-img" src="" alt="" class="w-16 h-16 object-contain drop-shadow-[0_4px_10px_rgba(0,0,0,0.8)]" />
+          <div>
+            <div class="text-[10px] font-black uppercase tracking-widest text-slate-950">ATTAQUE ULTIME</div>
+            <div id="cutin-attack-name" class="font-display font-black text-base sm:text-xl text-slate-950 uppercase">PARADOXE INFINI</div>
+          </div>
+        </div>
+      </div>
+
+      <div id="duel2d-fighters-layer" class="w-full h-full flex items-end justify-between px-3 sm:px-10 pb-8 pt-6 relative">
+        <div id="slot-player" class="relative z-10 flex flex-col items-center w-[45%] max-w-[210px]">
+          <div id="dmg-anchor-player" class="absolute -top-6 left-1/2 -translate-x-1/2 z-30"></div>
+          <div id="fighter-player-wrap" class="fighter-idle-left w-full aspect-square flex items-center justify-center will-change-transform">
+            <img id="fighter-player-img" src="" alt="Joueur" class="w-full h-full object-contain pointer-events-none" />
+          </div>
+          <div id="shadow-player" class="ground-shadow w-32 sm:w-40 h-5 -mt-2 rounded-full pointer-events-none"></div>
+        </div>
+
+        <div id="slot-enemy" class="relative z-10 flex flex-col items-center w-[45%] max-w-[210px]">
+          <div id="dmg-anchor-enemy" class="absolute -top-6 left-1/2 -translate-x-1/2 z-30"></div>
+          <div id="fighter-enemy-wrap" class="fighter-idle-right w-full aspect-square flex items-center justify-center will-change-transform">
+            <img id="fighter-enemy-img" src="" alt="Adversaire" class="w-full h-full object-contain pointer-events-none" />
+          </div>
+          <div id="shadow-enemy" class="ground-shadow w-32 sm:w-40 h-5 -mt-2 rounded-full pointer-events-none"></div>
+        </div>
+      </div>
+
+      <div id="boss3d-layer" class="hidden w-full h-full relative">
+        <div id="boss3d-canvas-host" class="absolute inset-x-0 top-0 h-[58%] z-10"></div>
+        <div id="dmg-anchor-boss3d" class="absolute top-10 left-1/2 -translate-x-1/2 z-30"></div>
+
+        <div id="squad3-bottom-row" class="absolute inset-x-2 bottom-2 h-[38%] z-20 grid grid-cols-3 gap-2 items-end">
+          <div id="sq-slot-0" class="relative flex flex-col items-center h-full justify-end transition-opacity">
+            <div id="dmg-anchor-sq-0" class="absolute -top-4 left-1/2 -translate-x-1/2 z-30"></div>
+            <img id="sq-img-0" src="" alt="" class="w-20 h-20 sm:w-24 sm:h-24 object-contain fighter-idle-left transition-transform duration-200" />
+            <div class="ground-shadow w-16 h-3 -mt-1 rounded-full"></div>
+          </div>
+          <div id="sq-slot-1" class="relative flex flex-col items-center h-full justify-end transition-opacity">
+            <div id="dmg-anchor-sq-1" class="absolute -top-4 left-1/2 -translate-x-1/2 z-30"></div>
+            <img id="sq-img-1" src="" alt="" class="w-20 h-20 sm:w-24 sm:h-24 object-contain fighter-idle-left transition-transform duration-200" />
+            <div class="ground-shadow w-16 h-3 -mt-1 rounded-full"></div>
+          </div>
+          <div id="sq-slot-2" class="relative flex flex-col items-center h-full justify-end transition-opacity">
+            <div id="dmg-anchor-sq-2" class="absolute -top-4 left-1/2 -translate-x-1/2 z-30"></div>
+            <img id="sq-img-2" src="" alt="" class="w-20 h-20 sm:w-24 sm:h-24 object-contain fighter-idle-left transition-transform duration-200" />
+            <div class="ground-shadow w-16 h-3 -mt-1 rounded-full"></div>
+          </div>
+        </div>
+      </div>
+
+      <canvas id="combat-fx-canvas" class="absolute inset-0 w-full h-full pointer-events-none z-20"></canvas>
+    </div>
+
+    <!-- DECK COMMANDES -->
+    <div id="battle-controls-deck" class="bg-[#0d111d] border-t border-slate-800 p-2.5 z-20">
+      <div class="bg-slate-900/90 border border-slate-800 rounded-xl px-3 py-1.5 mb-2 flex items-center justify-between gap-2">
+        <p id="combat-message" class="text-xs font-medium text-slate-100 leading-snug truncate">
+          Le duel commence ! Choisis une attaque.
+        </p>
+        <span id="turn-pill" class="shrink-0 px-2 py-0.5 rounded text-[10px] font-display font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
+          À TOI
+        </span>
+      </div>
+
+      <div id="move-buttons-grid" class="grid grid-cols-2 gap-2">
+        <button data-move="quick" class="move-btn flex items-center gap-2 p-2.5 rounded-xl bg-gradient-to-br from-sky-600 to-blue-700 active:scale-95 border border-sky-400/30 text-left transition disabled:opacity-40 disabled:pointer-events-none">
+          <span class="text-lg">⚡</span>
+          <div class="min-w-0">
+            <div class="font-display font-bold text-[11px] text-white truncate">Attaque Rapide</div>
+            <div id="label-quick-chance" class="text-[10px] text-cyan-200 truncate">Rejouer : 20% • +25% Ult</div>
+          </div>
+        </button>
+
+        <button data-move="special" class="move-btn flex items-center gap-2 p-2.5 rounded-xl bg-gradient-to-br from-purple-600 to-indigo-700 active:scale-95 border border-purple-400/30 text-left transition disabled:opacity-40 disabled:pointer-events-none">
+          <span class="text-lg">☄️</span>
+          <div class="min-w-0">
+            <div id="label-special-move" class="font-display font-bold text-[11px] text-white truncate">Frappe Spéciale</div>
+            <div class="text-[10px] text-purple-200 truncate">Projectile • +35% Ult</div>
+          </div>
+        </button>
+
+        <button data-move="shield" class="move-btn flex items-center gap-2 p-2.5 rounded-xl bg-gradient-to-br from-emerald-600 to-teal-700 active:scale-95 border border-emerald-400/30 text-left transition disabled:opacity-40 disabled:pointer-events-none">
+          <span class="text-lg">🛡️</span>
+          <div class="min-w-0">
+            <div class="font-display font-bold text-[11px] text-white truncate">Bouclier & Soin</div>
+            <div class="text-[10px] text-emerald-200 truncate">Dôme +16 PV • +20% Ult</div>
+          </div>
+        </button>
+
+        <button id="btn-ult-move" data-move="ultimate" disabled class="move-btn flex items-center gap-2 p-2.5 rounded-xl bg-gradient-to-br from-amber-500 to-orange-600 active:scale-95 border border-yellow-300/50 text-left transition disabled:opacity-40 disabled:pointer-events-none">
+          <span class="text-lg">💥</span>
+          <div class="min-w-0">
+            <div id="label-ult-move" class="font-display font-bold text-[11px] text-slate-950 truncate">ULTIME (0%)</div>
+            <div class="text-[10px] text-slate-900 font-semibold truncate">Rayon Supernova</div>
+          </div>
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= MODALE RÉSULTAT DE COMBAT ================= -->
+  <div id="modal-result" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-[#121726] border border-slate-700 rounded-3xl max-w-xs w-full p-6 text-center shadow-2xl">
+      <div id="result-icon" class="text-4xl mb-2">🏆</div>
+      <h2 id="result-title" class="font-display font-black text-2xl text-white mb-1">VICTOIRE !</h2>
+      <p id="result-desc" class="text-xs text-slate-300 mb-3">Vous avez remporté le duel !</p>
+      <div id="result-rewards" class="text-xs font-bold text-amber-300 bg-slate-900/90 border border-slate-800 rounded-xl py-2 px-3 mb-4"></div>
+      <div class="flex flex-col gap-2">
+        <button id="btn-replay" class="w-full py-3 rounded-xl bg-gradient-to-r from-sky-500 to-indigo-600 font-display font-bold text-sm text-white active:scale-95 transition">
+          🔄 Rejouer
+        </button>
+        <button id="btn-back-story" class="w-full py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 font-display font-bold text-xs text-slate-200 active:scale-95 transition">
+          📖 Retour à la Campagne
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast-box" class="pointer-events-none fixed top-14 left-1/2 -translate-x-1/2 z-50 transition-all duration-300 opacity-0 -translate-y-2">
+    <div id="toast-text" class="px-4 py-2 rounded-2xl bg-slate-900/95 border border-sky-400/50 text-xs font-bold text-white shadow-xl whitespace-nowrap"></div>
+  </div>
+
+  <script>
+    /**
+     * =========================================================================
+     * 1. AFFINITÉS ÉLÉMENTAIRES & RARETÉS (LÉGENDAIRE > ÉPIQUE > RARE > COMMUN)
+     * =========================================================================
+     */
+    const ELEMENT_AFFINITY = {
+      'Temps':     { strong: ['Lumière', 'Vitesse', 'Atome'],   weak: ['Cosmique', 'Ombre'] },
+      'Cosmique':  { strong: ['Temps', 'Stellaire', 'Son'],     weak: ['Atome', 'Lumière'] },
+      'Énergie':   { strong: ['Glace', 'Océan', 'Nature'],      weak: ['Atome', 'Temps'] },
+      'Stellaire': { strong: ['Ombre', 'Feu', 'Ciel'],          weak: ['Cosmique', 'Glace'] },
+      'Feu':       { strong: ['Nature', 'Glace', 'Instinct'],   weak: ['Océan', 'Stellaire'] },
+      'Ciel':      { strong: ['Nature', 'Instinct', 'Son'],     weak: ['Stellaire', 'Glace'] },
+      'Ombre':     { strong: ['Temps', 'Lumière', 'Son'],       weak: ['Stellaire', 'Océan'] },
+      'Instinct':  { strong: ['Atome', 'Vitesse', 'Glace'],     weak: ['Feu', 'Ciel'] },
+      'Atome':     { strong: ['Énergie', 'Cosmique', 'Lumière'],weak: ['Instinct', 'Temps'] },
+      'Glace':     { strong: ['Ciel', 'Stellaire', 'Nature'],   weak: ['Feu', 'Énergie'] },
+      'Lumière':   { strong: ['Ombre', 'Cosmique', 'Son'],      weak: ['Temps', 'Atome'] },
+      'Vitesse':   { strong: ['Son', 'Ciel', 'Océan'],          weak: ['Temps', 'Instinct'] },
+      'Son':       { strong: ['Glace', 'Énergie', 'Nature'],    weak: ['Vitesse', 'Lumière'] },
+      'Nature':    { strong: ['Océan', 'Atome', 'Instinct'],    weak: ['Feu', 'Ciel'] },
+      'Océan':     { strong: ['Feu', 'Ombre', 'Lumière'],       weak: ['Nature', 'Énergie'] }
+    };
+
+    const RARITY_STAT_MULT = {
+      'Legendaire': 1.24,
+      'Epique':     1.13,
+      'Rare':       1.05,
+      'Commun':     0.98
+    };
+
+    const RARITY_QUICK_REPEAT_BASE = {
+      'Legendaire': 0.50,
+      'Epique':     0.40,
+      'Rare':       0.30,
+      'Commun':     0.20
+    };
+
+    function getAffinityModifier(attackerEl, defenderEl) {
+      const rule = ELEMENT_AFFINITY[attackerEl];
+      if (!rule) return { mult: 1.0, label: 'Neutre' };
+      if (rule.strong.includes(defenderEl)) return { mult: 1.25, label: 'Favorable (+25%)' };
+      if (rule.weak.includes(defenderEl))   return { mult: 0.80, label: 'Défavorable (-20%)' };
+      return { mult: 1.0, label: 'Neutre' };
+    }
+
+    function getDefenseAffinityModifier(defenderEl, attackerEl) {
+      const rule = ELEMENT_AFFINITY[defenderEl];
+      if (!rule) return 1.0;
+      if (rule.strong.includes(attackerEl)) return 1.15;
+      if (rule.weak.includes(attackerEl))   return 0.85;
+      return 1.0;
+    }
+
+    /**
+     * =========================================================================
+     * 2. ROSTER DE BASE (50 HÉROS + GÉNÉRATION DYNAMIQUE ENTRE 40 ET 60)
+     * =========================================================================
+     */
+    const BASE_50 = [
+      { id: 'chronos',   name: 'Chronos',   element: 'Temps',     rarity: 'Legendaire', fxType: 'gears',       color: '#f59e0b', color2: '#fef08a', hp: 115, atk: 84, spd: 78, def: 86, special: 'Engrenage Temporel',  ult: 'Paradoxe Infini' },
+      { id: 'aura',      name: 'Aura',      element: 'Cosmique',  rarity: 'Epique',     fxType: 'cosmic',      color: '#c084fc', color2: '#facc15', hp: 105, atk: 92, spd: 88, def: 74, special: 'Rayon Astral',        ult: 'Supernova Mystique' },
+      { id: 'vanguard',  name: 'Vanguard',  element: 'Énergie',   rarity: 'Rare',       fxType: 'shieldThrow', color: '#f43f5e', color2: '#e2e8f0', hp: 130, atk: 80, spd: 68, def: 95, special: 'Lancer Égide',        ult: 'Impact Plasma' },
+      { id: 'starlight', name: 'Starlight', element: 'Stellaire', rarity: 'Epique',     fxType: 'star',        color: '#38bdf8', color2: '#ffffff', hp: 102, atk: 90, spd: 94, def: 72, special: 'Pluie d’Étoiles',     ult: 'Éclipse Galactique' },
+      { id: 'ignis',     name: 'Ignis',     element: 'Feu',       rarity: 'Legendaire', fxType: 'fire',        color: '#f97316', color2: '#fde047', hp: 112, atk: 95, spd: 80, def: 78, special: 'Boule de Magma',      ult: 'Éruption Solaire' },
+      { id: 'valkyrie',  name: 'Valkyrie',  element: 'Ciel',      rarity: 'Epique',     fxType: 'spear',       color: '#38bdf8', color2: '#facc15', hp: 114, atk: 88, spd: 89, def: 82, special: 'Lance Céleste',       ult: 'Jugement Divin' },
+      { id: 'umbra',     name: 'Umbra',     element: 'Ombre',     rarity: 'Epique',     fxType: 'shadow',      color: '#a855f7', color2: '#e9d5ff', hp: 102, atk: 91, spd: 96, def: 75, special: 'Lames d’Ombre',       ult: 'Abîme Nocturne' },
+      { id: 'apex',      name: 'Apex',      element: 'Instinct',  rarity: 'Rare',       fxType: 'claw',        color: '#4ade80', color2: '#facc15', hp: 118, atk: 89, spd: 87, def: 80, special: 'Griffes Sauvages',    ult: 'Fureur Primordiale' },
+      { id: 'quantum',   name: 'Quantum',   element: 'Atome',     rarity: 'Legendaire', fxType: 'atom',        color: '#22d3ee', color2: '#ffffff', hp: 108, atk: 93, spd: 86, def: 79, special: 'Orbe Atomique',       ult: 'Singularité Quantique' },
+      { id: 'glacia',    name: 'Glacia',    element: 'Glace',     rarity: 'Rare',       fxType: 'ice',         color: '#7dd3fc', color2: '#ffffff', hp: 110, atk: 87, spd: 81, def: 88, special: 'Éclats de Glace',     ult: 'Zéro Absolu' },
+      { id: 'sol',       name: 'Sol',       element: 'Lumière',   rarity: 'Legendaire', fxType: 'solar',       color: '#facc15', color2: '#f97316', hp: 116, atk: 91, spd: 83, def: 84, special: 'Sphère Solaire',      ult: 'Apothéose Radieuse' },
+      { id: 'vector',    name: 'Vector',    element: 'Vitesse',   rarity: 'Epique',     fxType: 'lightning',   color: '#2dd4bf', color2: '#ccfbf1', hp: 98,  atk: 86, spd: 99, def: 72, special: 'Éclair Supersonique', ult: 'Vitesse Lumière' },
+      { id: 'echo',      name: 'Echo',      element: 'Son',       rarity: 'Commun',     fxType: 'sonic',       color: '#e879f9', color2: '#e2e8f0', hp: 112, atk: 85, spd: 82, def: 86, special: 'Onde Sonique',        ult: 'Résonance Finale' },
+      { id: 'gaea',      name: 'Gaea',      element: 'Nature',    rarity: 'Rare',       fxType: 'nature',      color: '#22c55e', color2: '#d97706', hp: 125, atk: 81, spd: 74, def: 90, special: 'Lianes Épineuses',    ult: 'Colère de la Terre' },
+      { id: 'triton',    name: 'Triton',    element: 'Océan',     rarity: 'Epique',     fxType: 'water',       color: '#06b6d4', color2: '#facc15', hp: 120, atk: 88, spd: 79, def: 85, special: 'Vague du Trident',    ult: 'Raz-de-Marée Royal' },
+      { id: 'titan',     name: 'Titan',     element: 'Énergie',   rarity: 'Rare',       fxType: 'shieldThrow', color: '#ef4444', color2: '#fca5a5', hp: 136, atk: 83, spd: 66, def: 96, special: 'Poing Sismique',      ult: 'Choc Colossal' },
+      { id: 'nova',      name: 'Nova',      element: 'Stellaire', rarity: 'Epique',     fxType: 'star',        color: '#fb923c', color2: '#fef08a', hp: 106, atk: 94, spd: 91, def: 75, special: 'Flamme Stellaire',    ult: 'Explosion Nova' },
+      { id: 'zephyr',    name: 'Zephyr',    element: 'Ciel',      rarity: 'Commun',     fxType: 'spear',       color: '#38bdf8', color2: '#bae6fd', hp: 104, atk: 82, spd: 92, def: 74, special: 'Bourrasque',          ult: 'Ouragan Céleste' },
+      { id: 'pyros',     name: 'Pyros',     element: 'Feu',       rarity: 'Rare',       fxType: 'fire',        color: '#ea580c', color2: '#fed7aa', hp: 114, atk: 89, spd: 77, def: 81, special: 'Torrent de Lave',     ult: 'Cataclysme Igné' },
+      { id: 'aegis',     name: 'Aegis',     element: 'Lumière',   rarity: 'Epique',     fxType: 'solar',       color: '#fde047', color2: '#fef9c3', hp: 124, atk: 82, spd: 76, def: 94, special: 'Rempart d’Or',        ult: 'Jugement Solaire' },
+      { id: 'phantom',   name: 'Phantom',   element: 'Ombre',     rarity: 'Rare',       fxType: 'shadow',      color: '#8b5cf6', color2: '#ddd6fe', hp: 103, atk: 88, spd: 93, def: 76, special: 'Voile Spectral',      ult: 'Éclipse d’Ombre' },
+      { id: 'pulse',     name: 'Pulse',     element: 'Vitesse',   rarity: 'Commun',     fxType: 'lightning',   color: '#14b8a6', color2: '#99f6e4', hp: 100, atk: 83, spd: 97, def: 71, special: 'Impulsion Éclair',    ult: 'Survoltage Mach 10' },
+      { id: 'boreal',    name: 'Boréal',    element: 'Glace',     rarity: 'Epique',     fxType: 'ice',         color: '#60a5fa', color2: '#e0f2fe', hp: 115, atk: 86, spd: 80, def: 89, special: 'Lance de Givre',      ult: 'Tempête Polaire' },
+      { id: 'sylva',     name: 'Sylva',     element: 'Nature',    rarity: 'Commun',     fxType: 'nature',      color: '#16a34a', color2: '#bbf7d0', hp: 120, atk: 79, spd: 78, def: 86, special: 'Racines Vivantes',    ult: 'Éveil de la Forêt' },
+      { id: 'abyss',     name: 'Abyss',     element: 'Océan',     rarity: 'Rare',       fxType: 'water',       color: '#0284c7', color2: '#7dd3fc', hp: 122, atk: 85, spd: 75, def: 88, special: 'Courant Abyssal',     ult: 'Fosse Océanique' },
+      { id: 'helix',     name: 'Helix',     element: 'Atome',     rarity: 'Epique',     fxType: 'atom',        color: '#06b6d4', color2: '#cffafe', hp: 108, atk: 91, spd: 85, def: 80, special: 'Fission Moléculaire', ult: 'Réaction en Chaîne' },
+      { id: 'reson',     name: 'Réson',     element: 'Son',       rarity: 'Rare',       fxType: 'sonic',       color: '#d946ef', color2: '#f5d0fe', hp: 110, atk: 86, spd: 84, def: 82, special: 'Fréquence Brisée',    ult: 'Écho Sismique' },
+      { id: 'helios',    name: 'Hélios',    element: 'Lumière',   rarity: 'Legendaire', fxType: 'solar',       color: '#facc15', color2: '#ffffff', hp: 118, atk: 96, spd: 86, def: 85, special: 'Lance d’Aurore',      ult: 'Soleil Suprême' },
+      { id: 'kuro',      name: 'Kuro',      element: 'Ombre',     rarity: 'Legendaire', fxType: 'shadow',      color: '#7e22ce', color2: '#f3e8ff', hp: 105, atk: 95, spd: 97, def: 77, special: 'Éclipse Noire',       ult: 'Néant Absolu' },
+      { id: 'terra',     name: 'Terra',     element: 'Nature',    rarity: 'Epique',     fxType: 'nature',      color: '#15803d', color2: '#fde68a', hp: 132, atk: 84, spd: 70, def: 93, special: 'Séisme Tellurique',   ult: 'Montagne Vivante' },
+      { id: 'astrid',    name: 'Astrid',    element: 'Ciel',      rarity: 'Legendaire', fxType: 'spear',       color: '#0ea5e9', color2: '#fef08a', hp: 116, atk: 92, spd: 92, def: 83, special: 'Foudre du Zénith',    ult: 'Tempête Divine' },
+      { id: 'volt',      name: 'Volt',      element: 'Énergie',   rarity: 'Commun',     fxType: 'lightning',   color: '#eab308', color2: '#fef9c3', hp: 102, atk: 84, spd: 90, def: 75, special: 'Arc Électrique',      ult: 'Orage Ionique' },
+      { id: 'cryo',      name: 'Cryo',      element: 'Glace',     rarity: 'Commun',     fxType: 'ice',         color: '#38bdf8', color2: '#f0f9ff', hp: 108, atk: 81, spd: 79, def: 84, special: 'Cristal Gelé',        ult: 'Glaciation Totale' },
+      { id: 'ferox',     name: 'Férox',     element: 'Instinct',  rarity: 'Epique',     fxType: 'claw',        color: '#22c55e', color2: '#fef08a', hp: 121, atk: 92, spd: 88, def: 81, special: 'Assaut Fauve',       ult: 'Frénésie Sauvage' },
+      { id: 'orion',     name: 'Orion',     element: 'Cosmique',  rarity: 'Legendaire', fxType: 'cosmic',      color: '#a855f7', color2: '#fef08a', hp: 112, atk: 95, spd: 89, def: 80, special: 'Comète Astrale',      ult: 'Voie Lactée' },
+      { id: 'marina',    name: 'Marina',    element: 'Océan',     rarity: 'Commun',     fxType: 'water',       color: '#0891b2', color2: '#a5f3fc', hp: 114, atk: 80, spd: 82, def: 83, special: 'Lame d’Écume',        ult: 'Marée Montante' },
+      { id: 'rift',      name: 'Rift',      element: 'Temps',     rarity: 'Epique',     fxType: 'gears',       color: '#d97706', color2: '#fde68a', hp: 110, atk: 89, spd: 84, def: 82, special: 'Faille Temporelle',   ult: 'Boucle Infinie' },
+      { id: 'blaze',     name: 'Blaze',     element: 'Feu',       rarity: 'Epique',     fxType: 'fire',        color: '#ef4444', color2: '#fde047', hp: 110, atk: 93, spd: 85, def: 76, special: 'Brasier Solaire',     ult: 'Inferno Céleste' },
+      { id: 'vortex',    name: 'Vortex',    element: 'Son',       rarity: 'Epique',     fxType: 'sonic',       color: '#c026d3', color2: '#fae8ff', hp: 109, atk: 89, spd: 87, def: 80, special: 'Cyclone Sonique',     ult: 'Onde de Choc' },
+      { id: 'atomix',    name: 'Atomix',    element: 'Atome',     rarity: 'Rare',       fxType: 'atom',        color: '#06b6d4', color2: '#e0f2fe', hp: 106, atk: 87, spd: 83, def: 78, special: 'Noyau Instable',      ult: 'Fusion Nucléaire' },
+      { id: 'solaris',   name: 'Solaris',   element: 'Stellaire', rarity: 'Legendaire', fxType: 'star',        color: '#38bdf8', color2: '#fde047', hp: 110, atk: 96, spd: 93, def: 78, special: 'Étoile Filante',      ult: 'Supernova d’Or' },
+      { id: 'granit',    name: 'Granit',    element: 'Énergie',   rarity: 'Rare',       fxType: 'shieldThrow', color: '#64748b', color2: '#f8fafc', hp: 138, atk: 82, spd: 65, def: 97, special: 'Bastion de Pierre',   ult: 'Impact Tectonique' },
+      { id: 'kestrel',   name: 'Kestrel',   element: 'Vitesse',   rarity: 'Rare',       fxType: 'lightning',   color: '#2dd4bf', color2: '#f0fdfa', hp: 101, atk: 85, spd: 98, def: 73, special: 'Frappe Éclair',       ult: 'Transsonique' },
+      { id: 'nyx',       name: 'Nyx',       element: 'Ombre',     rarity: 'Rare',       fxType: 'shadow',      color: '#9333ea', color2: '#e9d5ff', hp: 104, atk: 87, spd: 91, def: 77, special: 'Brume Nocturne',      ult: 'Ombre Mortelle' },
+      { id: 'flora',     name: 'Flora',     element: 'Nature',    rarity: 'Rare',       fxType: 'nature',      color: '#4ade80', color2: '#dcfce7', hp: 118, atk: 82, spd: 80, def: 87, special: 'Épines Sauvages',     ult: 'Floraison Sacrée' },
+      { id: 'cobalt',    name: 'Cobalt',    element: 'Atome',     rarity: 'Commun',     fxType: 'atom',        color: '#3b82f6', color2: '#dbeafe', hp: 111, atk: 82, spd: 79, def: 84, special: 'Champ Magnétique',    ult: 'Impulsion Magnétique' },
+      { id: 'zephyra',   name: 'Zéphyra',   element: 'Ciel',      rarity: 'Rare',       fxType: 'spear',       color: '#7dd3fc', color2: '#fef9c3', hp: 107, atk: 85, spd: 90, def: 78, special: 'Flèche du Vent',      ult: 'Ciel Déchaîné' },
+      { id: 'ember',     name: 'Ember',     element: 'Feu',       rarity: 'Commun',     fxType: 'fire',        color: '#f97316', color2: '#ffedd5', hp: 106, atk: 84, spd: 81, def: 75, special: 'Braise Ardente',      ult: 'Pluie de Cendres' },
+      { id: 'hyperion',  name: 'Hypérion',  element: 'Cosmique',  rarity: 'Legendaire', fxType: 'cosmic',      color: '#818cf8', color2: '#fef08a', hp: 120, atk: 97, spd: 87, def: 86, special: 'Rayon Sidéral',       ult: 'Apocalypse Cosmique' },
+      { id: 'omega',     name: 'Oméga',     element: 'Temps',     rarity: 'Legendaire', fxType: 'gears',       color: '#f59e0b', color2: '#ffffff', hp: 122, atk: 96, spd: 88, def: 89, special: 'Horloge Cosmique',    ult: 'Fin des Temps' }
+    ];
+
+    function buildActiveRoster(sheetCounts) {
+      const total = sheetCounts.reduce((a, b) => a + b, 0);
+      const roster = [];
+      for (let i = 0; i < total; i++) {
+        if (i < BASE_50.length) {
+          roster.push({ ...BASE_50[i], index: i });
+        } else {
+          const tpl = BASE_50[i % BASE_50.length];
+          const num = i + 1;
+          roster.push({
+            ...tpl,
+            id: `hero_${num}`,
+            name: `${tpl.name} ${num}`,
+            rarity: i % 5 === 0 ? 'Legendaire' : (i % 2 === 0 ? 'Epique' : 'Rare'),
+            index: i
+          });
+        }
+      }
+      return roster;
+    }
+
+    /**
+     * =========================================================================
+     * 3. 5 SUPER ADVERSAIRES 3D (NIVEAU REHAUSSÉ) + 55 NIVEAUX INTERCALÉS
+     * =========================================================================
+     */
+    const SUPER_BOSSES_3D = [
+      { id: 'boss3d_aegis', name: 'Aegis Prime', element: 'Lumière', rarity: 'Legendaire', isBoss3D: true, bossPreset: 'aegis', baseLevel: 8, color: '#29e3ff', color2: '#f0b43c', hp: 340, atk: 124, def: 112, spd: 88, special: 'Faisceau Cyber-Solaire', ult: 'Jugement d’Aegis Prime' },
+      { id: 'boss3d_vanguard', name: 'Vanguard Rex', element: 'Énergie', rarity: 'Legendaire', isBoss3D: true, bossPreset: 'vanguard', baseLevel: 14, color: '#ff3b5c', color2: '#4de8ff', hp: 410, atk: 138, def: 128, spd: 84, special: 'Frappe d’Égide Lourde', ult: 'Impact Cramoisi' },
+      { id: 'boss3d_umbra', name: 'Umbra Nox', element: 'Ombre', rarity: 'Legendaire', isBoss3D: true, bossPreset: 'umbra', baseLevel: 20, color: '#b86bff', color2: '#c97aff', hp: 480, atk: 154, def: 140, spd: 102, special: 'Griffes Nocturnes', ult: 'Éclipse d’Umbra Nox' },
+      { id: 'boss3d_sol', name: 'Sol Invictus', element: 'Feu', rarity: 'Legendaire', isBoss3D: true, bossPreset: 'sol', baseLevel: 26, color: '#ffbe2e', color2: '#ff5722', hp: 560, atk: 170, def: 154, spd: 96, special: 'Sceptre Incandescent', ult: 'Supernova de Sol Invictus' },
+      { id: 'boss3d_kronos', name: 'Kronos Titan', element: 'Temps', rarity: 'Legendaire', isBoss3D: true, bossPreset: 'kronos', baseLevel: 32, color: '#38bdf8', color2: '#facc15', hp: 660, atk: 188, def: 172, spd: 106, special: 'Distorsion Temporelle', ult: 'Cataclysme de Kronos' }
+    ];
+
+    const LEVEL_TITLES = [
+      'L’Éveil du Nexus', 'Givre sur la Cime', 'Lames dans la Nuit', 'Forge de Magma', 'Gardien des Marées',
+      'Écho Sismique', 'Fureur Sauvage', 'Valkyrie des Cieux', 'Faille d’Orion', 'Bastion d’Énergie',
+      'Nova Stellaire', 'Rafale Céleste', 'Torrent de Lave', 'Rempart d’Or', 'Voile Spectral',
+      'Impulsion Éclair', 'Tempête Polaire', 'Éveil de la Forêt', 'Fosse Abyssale', 'Fission Quantique',
+      'Fréquence Brisée', 'Lance d’Aurore', 'Éclipse Noire', 'Séisme Tellurique', 'Foudre du Zénith',
+      'Orage Ionique', 'Glaciation Totale', 'Assaut Fauve', 'Voie Lactée', 'Lame d’Écume',
+      'Boucle Temporelle', 'Brasier Solaire', 'Cyclone Sonique', 'Noyau Instable', 'Supernova d’Or',
+      'Bastion de Pierre', 'Frappe Transsonique', 'Brume Nocturne', 'Floraison Sacrée', 'Champ Magnétique',
+      'Flèche du Vent', 'Pluie de Cendres', 'Rayon Sidéral', 'Horloge Cosmique', 'Cœur du Réacteur',
+      'Zénith Astral', 'Marée Suprême', 'Cendres Ardentes', 'Ombre Éternelle', 'Souverain du Froid',
+      'Éclair Divin', 'Apex Ultime', 'Gardien du Noyau', 'Maître du Nexus', 'Épilogue Céleste'
+    ];
+
+    function buildCampaignEncounters(roster) {
+      const list = [];
+      let encounterSeq = 0;
+      let bossIdx = 0;
+
+      for (let i = 0; i < 55; i++) {
+        const levelNum = i + 1;
+        encounterSeq++;
+        const enemyBase = roster[i % roster.length] || BASE_50[i % BASE_50.length];
+        const enemyLvl = Math.max(1, Math.round(1 + i * 0.42));
+
+        list.push({
+          id: `enc_${encounterSeq}`,
+          seq: encounterSeq,
+          label: `NIV. ${levelNum}/55`,
+          title: `${LEVEL_TITLES[i] || 'Brèche'} #${levelNum}`,
+          isBoss3D: false,
+          enemyId: enemyBase.id,
+          enemyLvl,
+          rewards: { gold: 110 + i * 28, iso: 22 + i * 7, orbs: 55 + i * 10, xp: 40 + i * 11 },
+          intro: [`Niveau ${levelNum}/55 : ${enemyBase.name} (${enemyBase.element}, Niv.${enemyLvl}) bloque la brèche !`]
+        });
+
+        if (levelNum % 10 === 0 && bossIdx < SUPER_BOSSES_3D.length) {
+          const boss = SUPER_BOSSES_3D[bossIdx];
+          encounterSeq++;
+          list.push({
+            id: `enc_${encounterSeq}`,
+            seq: encounterSeq,
+            label: `SUPER 3D #${bossIdx + 1}`,
+            title: `SUPER BOSS 3D : ${boss.name}`,
+            isBoss3D: true,
+            bossId: boss.id,
+            enemyLvl: boss.baseLevel,
+            rewards: { gold: 650 + bossIdx * 300, iso: 180 + bossIdx * 75, orbs: 260 + bossIdx * 95, xp: 220 + bossIdx * 80 },
+            intro: [
+              `⚠️ ALERTE 3D (Niv.${boss.baseLevel}) : ${boss.name} (${boss.element}) émerge dans l'arène !`,
+              `Attaquez avec vos 3 héros avant la riposte de zone du Boss 3D !`
+            ]
+          });
+          bossIdx++;
+        }
+      }
+      return list;
+    }
+
+    /**
+     * =========================================================================
+     * 4. DÉFIS PAR PALIERS DE QUANTITÉS (5 -> 20 -> 50 -> 100...)
+     * =========================================================================
+     */
+    const QUEST_TIERS = [
+      { id: 'q_wins', title: 'Victoires en Combat', desc: 'Remportez des combats (campagne, 3D ou duel libre).', key: 'wins', tiers: [5, 20, 50, 100, 150], rewardBase: { orbs: 90, gold: 160, iso: 35 } },
+      { id: 'q_ults', title: 'Attaques Ultimes', desc: 'Déclenchez des Attaques Ultimes en combat.', key: 'ults', tiers: [3, 15, 40, 80, 120], rewardBase: { orbs: 110, gold: 200, iso: 45 } },
+      { id: 'q_quick', title: 'Attaques Rapides', desc: 'Utilisez l’Attaque Rapide pour tenter des réattaques.', key: 'quickMoves', tiers: [10, 30, 75, 150, 250], rewardBase: { orbs: 85, gold: 150, iso: 30 } },
+      { id: 'q_summons', title: 'Invocations au Portail', desc: 'Invoquez des héros depuis le portail.', key: 'summons', tiers: [2, 10, 25, 50, 100], rewardBase: { orbs: 120, gold: 220, iso: 50 } },
+      { id: 'q_upgrades', title: 'Améliorations de Héros', desc: 'Faites monter le niveau de vos héros.', key: 'upgrades', tiers: [4, 15, 35, 70, 120], rewardBase: { orbs: 100, gold: 180, iso: 40 } }
+    ];
+
+    /**
+     * =========================================================================
+     * 5. TIMINGS & ÉTAT GLOBAL
+     * =========================================================================
+     */
+    const MOVE_TIMINGS = {
+      quick:    { impactTime: 220, endTime: 520 },
+      special:  { impactTime: 300, endTime: 650 },
+      shield:   { impactTime: 200, endTime: 550 },
+      ultimate: { impactTime: 520, endTime: 900 }
+    };
+
+    const ENEMY_WAIT_DURATION = 1000;
+    const KO_STEP1_END = 1150;
+    const KO_STEP2_END = 2800;
+
+    const STORAGE_KEY_SAVE = 'nexus4sheets_save_v2';
+
+    function createFreshPlayerState() {
+      return {
+        cmdLevel: 1, cmdXp: 0, gold: 300, iso: 100, orbs: 350,
+        championId: 'chronos',
+        unlocked: { chronos: 1, vanguard: 1, starlight: 1, ignis: 1, sol: 1 },
+        completedEncounters: [],
+        questTierIndex: { q_wins: 0, q_ults: 0, q_quick: 0, q_summons: 0, q_upgrades: 0 },
+        bonusClaimed: false,
+        stats: { wins: 0, ults: 0, quickMoves: 0, summons: 0, upgrades: 0 }
+      };
+    }
+
+    const state = {
+      cutoutEnabled: true,
+      sheetCounts: [15, 15, 15, 10],
+      sheetThumbs: [null, null, null, null],
+      heroes: [],
+      encounters: [],
+      cutoutSprites: {},
+      fullSprites: {},
+      fallbackSprites: {},
+      activeTab: 'story',
+      inspectedEntity: null,
+      pendingBossEncounter: null,
+      selectedSquad3Ids: [],
+      player: createFreshPlayerState(),
+      currentEncounterId: null,
+      battle: {
+        mode: '1v1', phase: 'idle', activeTurn: null, waitStartTime: 0, koStartTime: 0,
+        winnerSide: null, loserSide: null, koBannerShown: false, modalShown: false, shakeUntil: 0,
+        quickStreak: 0, playerHero: null, enemyHero: null, squad3: [], squadTurnOrder: [], activeSquadIdx: 0,
+        player: { hp: 100, maxHp: 100, ult: 0, shield: false },
+        enemy:  { hp: 100, maxHp: 100, ult: 0, shield: false }
+      }
+    };
+
+    /**
+     * =========================================================================
+     * 5B. STOCKAGE INDEXEDDB POUR LES 4 PLANCHES & SPRITES (PAS DE LIMITE 5MO)
+     * =========================================================================
+     */
+    const SpriteDB = {
+      db: null,
+      open() {
+        return new Promise((resolve, reject) => {
+          if (this.db) return resolve(this.db);
+          if (!window.indexedDB) return reject(new Error('IndexedDB indisponible'));
+          const req = indexedDB.open('NexusArenaSpritesDB', 1);
+          req.onupgradeneeded = (e) => {
+            const db = e.target.result;
+            if (!db.objectStoreNames.contains('sprites')) {
+              db.createObjectStore('sprites');
+            }
+          };
+          req.onsuccess = (e) => {
+            this.db = e.target.result;
+            resolve(this.db);
+          };
+          req.onerror = () => reject(req.error);
+        });
+      },
+      async saveAll() {
+        try {
+          const db = await this.open();
+          const tx = db.transaction('sprites', 'readwrite');
+          const store = tx.objectStore('sprites');
+          store.put(state.cutoutSprites, 'cutoutSprites');
+          store.put(state.fullSprites, 'fullSprites');
+          store.put(state.sheetThumbs, 'sheetThumbs');
+          return new Promise((resolve) => {
+            tx.oncomplete = () => resolve(true);
+            tx.onerror = () => resolve(false);
+          });
+        } catch (e) {
+          return false;
+        }
+      },
+      async loadAll() {
+        try {
+          const db = await this.open();
+          const tx = db.transaction('sprites', 'readonly');
+          const store = tx.objectStore('sprites');
+          const getVal = (key) => new Promise((res) => {
+            const r = store.get(key);
+            r.onsuccess = () => res(r.result);
+            r.onerror = () => res(null);
+          });
+          const [cut, full, thumbs] = await Promise.all([
+            getVal('cutoutSprites'),
+            getVal('fullSprites'),
+            getVal('sheetThumbs')
+          ]);
+          if (cut) state.cutoutSprites = cut;
+          if (full) state.fullSprites = full;
+          if (Array.isArray(thumbs)) state.sheetThumbs = thumbs;
+        } catch (e) {}
+      }
+    };
+
+    function refreshRosterAndMeta() {
+      state.heroes = buildActiveRoster(state.sheetCounts);
+      state.encounters = buildCampaignEncounters(state.heroes);
+      const total = state.heroes.length;
+      document.getElementById('hud-roster-total-badge').textContent = `${total} H`;
+      document.getElementById('nav-heroes-label').textContent = `${total} Héros`;
+      document.getElementById('roster-title').textContent = `ROSTER DES ${total} HÉROS`;
+      document.getElementById('portal-hero-count').textContent = `${total} HÉROS`;
+      document.getElementById('sheets-total-summary').textContent = `Total configuré : ${total} personnages (plage 40 à 60)`;
+
+      if (!state.heroes.some(h => h.id === state.player.championId)) {
+        state.player.championId = state.heroes[0].id;
+      }
+      if (!state.player.unlocked[state.player.championId]) {
+        state.player.unlocked[state.player.championId] = 1;
+      }
+    }
+
+    function getScaledHero(heroId, overrideLevel = null) {
+      const base = state.heroes.find(h => h.id === heroId) || state.heroes[0] || BASE_50[0];
+      const lvl = overrideLevel !== null ? overrideLevel : (state.player.unlocked[heroId] || 1);
+      const rarityMult = RARITY_STAT_MULT[base.rarity] || 1.0;
+      const lvlMult = 1 + (lvl - 1) * 0.18;
+      const totalMult = rarityMult * lvlMult;
+      return {
+        ...base,
+        level: lvl,
+        hp: Math.round(base.hp * totalMult),
+        atk: Math.round(base.atk * totalMult),
+        def: Math.round(base.def * totalMult),
+        spd: Math.min(130, Math.round(base.spd * (0.95 + rarityMult * 0.05) + (lvl - 1) * 1.5))
+      };
+    }
+
+    function getScaledBoss3D(bossId, overrideLevel = null) {
+      const boss = SUPER_BOSSES_3D.find(b => b.id === bossId) || SUPER_BOSSES_3D[0];
+      const lvl = overrideLevel !== null ? overrideLevel : (boss.baseLevel || 10);
+      const mult = 1 + Math.max(0, lvl - (boss.baseLevel || 10)) * 0.14;
+      return {
+        ...boss,
+        level: lvl,
+        hp: Math.round(boss.hp * mult),
+        atk: Math.round(boss.atk * mult),
+        def: Math.round(boss.def * mult),
+        spd: Math.min(135, Math.round(boss.spd + Math.max(0, lvl - (boss.baseLevel || 10)) * 1.5))
+      };
+    }
+
+    function savePlayer() {
+      try {
+        localStorage.setItem(STORAGE_KEY_SAVE, JSON.stringify({
+          ...state.player,
+          sheetCounts: state.sheetCounts
+        }));
+      } catch (e) {}
+      updateHeaderHUD();
+      updateQuestDot();
+    }
+
+    function loadPlayer() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY_SAVE);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          const fresh = createFreshPlayerState();
+          if (Array.isArray(parsed.sheetCounts) && parsed.sheetCounts.length === 4) {
+            state.sheetCounts = parsed.sheetCounts.map(v => (v === 10 ? 10 : 15));
+          }
+          state.player = {
+            ...fresh,
+            ...parsed,
+            unlocked: { ...fresh.unlocked, ...(parsed.unlocked || {}) },
+            questTierIndex: { ...fresh.questTierIndex, ...(parsed.questTierIndex || {}) },
+            stats: { ...fresh.stats, ...(parsed.stats || {}) }
+          };
+        }
+      } catch (e) {}
+    }
+
+    function performFullReset() {
+      state.player = createFreshPlayerState();
+      refreshRosterAndMeta();
+      savePlayer();
+      document.getElementById('reset-modal').classList.add('hidden');
+      document.getElementById('summon-results-box').classList.add('hidden');
+      renderStoryTab();
+      renderHeroesTab();
+      renderQuestsTab();
+      AudioFX.play('tap');
+      showToast('Jeu réinitialisé !');
+    }
+
+    function grantCmdXp(amount) {
+      state.player.cmdXp += amount;
+      let req = state.player.cmdLevel * 100;
+      while (state.player.cmdXp >= req) {
+        state.player.cmdXp -= req;
+        state.player.cmdLevel += 1;
+        state.player.orbs += 45;
+        req = state.player.cmdLevel * 100;
+        showToast(`Niveau Commandant ${state.player.cmdLevel} ! (+45 Orbes)`);
+      }
+    }
+
+    /**
+     * =========================================================================
+     * 6. DÉCOUPAGE PAR PLANCHE + DÉTOURAGE AUTO + SAUVEGARDE INDEXEDDB
+     * =========================================================================
+     */
+    function getSheetLayout(count) {
+      return count === 10 ? { cols: 5, rows: 2 } : { cols: 5, rows: 3 };
+    }
+
+    function getGlobalHeroStartIndex(sheetIndex) {
+      let start = 0;
+      for (let i = 0; i < sheetIndex; i++) start += state.sheetCounts[i];
+      return start;
+    }
+
+    function processSingleSheetImage(sheetIndex, img) {
+      const count = state.sheetCounts[sheetIndex];
+      const { cols, rows } = getSheetLayout(count);
+      const cellW = img.width / cols;
+      const cellH = img.height / rows;
+      const startIdx = getGlobalHeroStartIndex(sheetIndex);
+
+      const thumbC = document.createElement('canvas');
+      thumbC.width = 120; thumbC.height = 72;
+      thumbC.getContext('2d').drawImage(img, 0, 0, 120, 72);
+      state.sheetThumbs[sheetIndex] = thumbC.toDataURL('image/jpeg', 0.72);
+
+      for (let localIdx = 0; localIdx < count; localIdx++) {
+        const hero = state.heroes[startIdx + localIdx];
+        if (!hero) continue;
+        const r = Math.floor(localIdx / cols);
+        const c = localIdx % cols;
+
+        const trimX = Math.round(cellW * 0.03);
+        const trimY = Math.round(cellH * 0.03);
+        const srcX = Math.round(c * cellW) + trimX;
+        const srcY = Math.round(r * cellH) + trimY;
+        const srcW = Math.max(8, Math.round(cellW) - trimX * 2);
+        const srcH = Math.max(8, Math.round(cellH) - trimY * 2);
+
+        const size = 200;
+        const fullCanvas = document.createElement('canvas');
+        fullCanvas.width = size; fullCanvas.height = size;
+        const fCtx = fullCanvas.getContext('2d');
+        fCtx.drawImage(img, srcX, srcY, srcW, srcH, 0, 0, size, size);
+        state.fullSprites[hero.id] = fullCanvas.toDataURL('image/jpeg', 0.78);
+
+        const cutCanvas = document.createElement('canvas');
+        cutCanvas.width = size; cutCanvas.height = size;
+        const cCtx = cutCanvas.getContext('2d');
+        cCtx.drawImage(fullCanvas, 0, 0);
+        removeBackgroundFromTile(cCtx, size, size, hero.color);
+        state.cutoutSprites[hero.id] = cutCanvas.toDataURL('image/png');
+      }
+    }
+
+    function removeBackgroundFromTile(ctx, w, h, glowColor) {
+      const imgData = ctx.getImageData(0, 0, w, h);
+      const data = imgData.data;
+
+      const bgSamples = [];
+      const points = [
+        [4, 4], [w - 5, 4], [4, h - 5], [w - 5, h - 5],
+        [Math.floor(w * 0.5), 4], [4, Math.floor(h * 0.5)], [w - 5, Math.floor(h * 0.5)]
+      ];
+      points.forEach(([sx, sy]) => {
+        const idx = (sy * w + sx) * 4;
+        if (data[idx + 3] > 0) bgSamples.push([data[idx], data[idx + 1], data[idx + 2]]);
+      });
+
+      function distToBg(r, g, b) {
+        let minD = 999;
+        for (let i = 0; i < bgSamples.length; i++) {
+          const [sr, sg, sb] = bgSamples[i];
+          const d = Math.sqrt((r - sr) ** 2 + (g - sg) ** 2 + (b - sb) ** 2);
+          if (d < minD) minD = d;
+        }
+        return minD;
+      }
+
+      const visited = new Uint8Array(w * h);
+      const queue = new Int32Array(w * h);
+      let head = 0, tail = 0;
+
+      for (let x = 0; x < w; x++) {
+        queue[tail++] = x; visited[x] = 1;
+        const bIdx = (h - 1) * w + x;
+        queue[tail++] = bIdx; visited[bIdx] = 1;
+      }
+      for (let y = 1; y < h - 1; y++) {
+        const lIdx = y * w;
+        const rIdx = y * w + (w - 1);
+        queue[tail++] = lIdx; visited[lIdx] = 1;
+        queue[tail++] = rIdx; visited[rIdx] = 1;
+      }
+
+      const hardT = 56;
+      const softT = 82;
+
+      while (head < tail) {
+        const p = queue[head++];
+        const px = p % w;
+        const py = (p - px) / w;
+        const idx = p * 4;
+        const d = distToBg(data[idx], data[idx + 1], data[idx + 2]);
+
+        if (data[idx + 3] === 0 || d < hardT) {
+          data[idx + 3] = 0;
+          if (px > 0 && !visited[p - 1]) { visited[p - 1] = 1; queue[tail++] = p - 1; }
+          if (px < w - 1 && !visited[p + 1]) { visited[p + 1] = 1; queue[tail++] = p + 1; }
+          if (py > 0 && !visited[p - w]) { visited[p - w] = 1; queue[tail++] = p - w; }
+          if (py < h - 1 && !visited[p + w]) { visited[p + w] = 1; queue[tail++] = p + w; }
+        } else if (d < softT) {
+          const a = (d - hardT) / (softT - hardT);
+          data[idx + 3] = Math.round(data[idx + 3] * Math.max(0.1, Math.min(1, a)));
+        }
+      }
+
+      ctx.putImageData(imgData, 0, 0);
+
+      const glowCanvas = document.createElement('canvas');
+      glowCanvas.width = w; glowCanvas.height = h;
+      const gCtx = glowCanvas.getContext('2d');
+      gCtx.shadowColor = glowColor;
+      gCtx.shadowBlur = 12;
+      gCtx.drawImage(ctx.canvas, 0, 0);
+      ctx.clearRect(0, 0, w, h);
+      ctx.drawImage(glowCanvas, 0, 0);
+    }
+
+    function buildVectorPortrait(entity) {
+      const key = entity.id || 'default';
+      if (state.fallbackSprites[key]) return state.fallbackSprites[key];
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 220">
+        <defs>
+          <linearGradient id="g_${key}" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="${entity.color}"/>
+            <stop offset="100%" stop-color="${entity.color2}"/>
+          </linearGradient>
+        </defs>
+        <path d="M62 78 L34 188 L110 172 L186 188 L158 78 Z" fill="#0f172a" stroke="${entity.color}" stroke-width="3.5"/>
+        <path d="M66 74 L154 74 L142 146 L78 146 Z" fill="url(#g_${key})" stroke="#ffffff" stroke-width="2.5"/>
+        <path d="M44 76 L72 68 L74 102 L42 98 Z" fill="${entity.color2}" stroke="#0f172a" stroke-width="2"/>
+        <path d="M176 76 L148 68 L146 102 L178 98 Z" fill="${entity.color2}" stroke="#0f172a" stroke-width="2"/>
+        <path d="M80 146 L104 146 L98 206 L74 206 Z" fill="#1e293b" stroke="${entity.color}" stroke-width="2.5"/>
+        <path d="M116 146 L140 146 L146 206 L122 206 Z" fill="#1e293b" stroke="${entity.color}" stroke-width="2.5"/>
+        <polygon points="110,92 124,106 110,122 96,106" fill="#ffffff" stroke="#0f172a" stroke-width="2"/>
+        <path d="M86 34 C86 18, 134 18, 134 34 L132 64 L110 74 L88 64 Z" fill="url(#g_${key})" stroke="#ffffff" stroke-width="2.5"/>
+        <polygon points="92,42 107,46 105,53 91,49" fill="#ffffff"/>
+        <polygon points="128,42 113,46 115,53 129,49" fill="#ffffff"/>
+      </svg>`;
+      const url = 'data:image/svg+xml;utf8,' + encodeURIComponent(svg);
+      state.fallbackSprites[key] = url;
+      return url;
+    }
+
+    function getSpriteUrl(entity) {
+      if (state.cutoutEnabled && state.cutoutSprites[entity.id]) return state.cutoutSprites[entity.id];
+      if (state.fullSprites[entity.id]) return state.fullSprites[entity.id];
+      return buildVectorPortrait(entity);
+    }
+
+    function renderSheetsModal() {
+      const list = document.getElementById('sheets-slots-list');
+      list.innerHTML = [0, 1, 2, 3].map(idx => {
+        const count = state.sheetCounts[idx];
+        const thumb = state.sheetThumbs[idx];
+        const layoutLabel = count === 15 ? '5×3 (15)' : '5×2 (10)';
+
+        return `
+          <div class="rounded-2xl bg-slate-900/90 border border-slate-800 p-2.5 flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2.5 min-w-0">
+              ${thumb
+                ? `<img src="${thumb}" alt="Planche ${idx + 1}" class="w-12 h-8 rounded-lg object-cover border border-sky-400/40 shrink-0" />`
+                : `<div class="w-12 h-8 rounded-lg bg-slate-950 border border-slate-700 flex items-center justify-center text-[10px] text-slate-400 shrink-0">P${idx + 1}</div>`
+              }
+              <div class="min-w-0">
+                <div class="font-display font-bold text-xs text-white">Planche ${idx + 1}</div>
+                <div class="text-[10px] text-slate-400">${layoutLabel} héros</div>
+              </div>
+            </div>
+
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button onclick="setSheetCount(${idx}, 15)" class="px-2 py-1 rounded-lg text-[10px] font-bold border ${count === 15 ? 'bg-amber-500 text-slate-950 border-amber-300' : 'bg-slate-800 text-slate-300 border-slate-700'}">15</button>
+              <button onclick="setSheetCount(${idx}, 10)" class="px-2 py-1 rounded-lg text-[10px] font-bold border ${count === 10 ? 'bg-amber-500 text-slate-950 border-amber-300' : 'bg-slate-800 text-slate-300 border-slate-700'}">10</button>
+              <label class="cursor-pointer px-2.5 py-1 rounded-lg bg-sky-600 hover:bg-sky-500 text-[10px] font-bold text-white">
+                Image
+                <input type="file" accept="image/*" class="hidden" onchange="handleSingleSheetFile(${idx}, this)" />
+              </label>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    window.setSheetCount = function(sheetIndex, newCount) {
+      const next = [...state.sheetCounts];
+      next[sheetIndex] = newCount;
+      const sum = next.reduce((a, b) => a + b, 0);
+      if (sum < 40 || sum > 60) {
+        showToast('Le total doit rester entre 40 et 60 héros !');
+        return;
+      }
+      state.sheetCounts = next;
+      refreshRosterAndMeta();
+      savePlayer();
+      renderSheetsModal();
+      renderHeroesTab();
+      renderStoryTab();
+    };
+
+    window.handleSingleSheetFile = function(sheetIndex, inputEl) {
+      const file = inputEl.files && inputEl.files[0];
+      if (!file) return;
+      importFilesIntoSheets([file], sheetIndex);
+      inputEl.value = '';
+    };
+
+    function importFilesIntoSheets(files, startSheetIdx = 0) {
+      if (!files || files.length === 0) return;
+      let processed = 0;
+
+      Array.from(files).forEach((file, offset) => {
+        const targetSheet = Math.min(3, startSheetIdx + offset);
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          const img = new Image();
+          img.onload = async () => {
+            processSingleSheetImage(targetSheet, img);
+            processed++;
+            if (processed === files.length) {
+              await SpriteDB.saveAll();
+              AudioFX.play('victory');
+              renderSheetsModal();
+              renderHeroesTab();
+              renderStoryTab();
+              showToast(`${processed} planche(s) sauvegardée(s) !`);
+            }
+          };
+          img.src = ev.target.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    /**
+     * =========================================================================
+     * 7. AUDIO WEB AUDIO API
+     * =========================================================================
+     */
+    const AudioFX = {
+      muted: false,
+      ctx: null,
+      play(kind) {
+        if (this.muted) return;
+        try {
+          if (!this.ctx) {
+            const AC = window.AudioContext || window.webkitAudioContext;
+            if (AC) this.ctx = new AC();
+          }
+          if (!this.ctx) return;
+          if (this.ctx.state === 'suspended') this.ctx.resume();
+          const now = this.ctx.currentTime;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.connect(gain); gain.connect(this.ctx.destination);
+
+          if (kind === 'tap') {
+            osc.type = 'triangle'; osc.frequency.setValueAtTime(560, now); osc.frequency.exponentialRampToValueAtTime(840, now + 0.07);
+            gain.gain.setValueAtTime(0.1, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
+            osc.start(now); osc.stop(now + 0.08);
+          } else if (kind === 'launch') {
+            osc.type = 'sine'; osc.frequency.setValueAtTime(300, now); osc.frequency.exponentialRampToValueAtTime(620, now + 0.14);
+            gain.gain.setValueAtTime(0.12, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
+            osc.start(now); osc.stop(now + 0.15);
+          } else if (kind === 'hit_quick') {
+            osc.type = 'sawtooth'; osc.frequency.setValueAtTime(420, now); osc.frequency.exponentialRampToValueAtTime(85, now + 0.16);
+            gain.gain.setValueAtTime(0.16, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.17);
+            osc.start(now); osc.stop(now + 0.17);
+          } else if (kind === 'hit_special') {
+            osc.type = 'square'; osc.frequency.setValueAtTime(240, now); osc.frequency.exponentialRampToValueAtTime(680, now + 0.12); osc.frequency.exponentialRampToValueAtTime(90, now + 0.30);
+            gain.gain.setValueAtTime(0.16, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.31);
+            osc.start(now); osc.stop(now + 0.31);
+          } else if (kind === 'shield') {
+            osc.type = 'sine'; osc.frequency.setValueAtTime(340, now); osc.frequency.exponentialRampToValueAtTime(720, now + 0.25);
+            gain.gain.setValueAtTime(0.15, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.26);
+            osc.start(now); osc.stop(now + 0.26);
+          } else if (kind === 'hit_ultimate') {
+            osc.type = 'sawtooth'; osc.frequency.setValueAtTime(120, now); osc.frequency.exponentialRampToValueAtTime(880, now + 0.18); osc.frequency.exponentialRampToValueAtTime(48, now + 0.45);
+            gain.gain.setValueAtTime(0.22, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.46);
+            osc.start(now); osc.stop(now + 0.46);
+          } else if (kind === 'ko_boom') {
+            osc.type = 'sawtooth'; osc.frequency.setValueAtTime(165, now); osc.frequency.exponentialRampToValueAtTime(34, now + 0.85);
+            gain.gain.setValueAtTime(0.3, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.88);
+            osc.start(now); osc.stop(now + 0.88);
+          } else if (kind === 'victory') {
+            [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
+              const o = this.ctx.createOscillator(); const g = this.ctx.createGain();
+              o.type = 'triangle'; o.connect(g); g.connect(this.ctx.destination);
+              o.frequency.setValueAtTime(f, now + i * 0.1);
+              g.gain.setValueAtTime(0.14, now + i * 0.1); g.gain.exponentialRampToValueAtTime(0.001, now + i * 0.1 + 0.32);
+              o.start(now + i * 0.1); o.stop(now + i * 0.1 + 0.32);
+            });
+          }
+        } catch (e) {}
+      }
+    };
+
+    /**
+     * =========================================================================
+     * 8. MOTEUR 3D THREE.JS DÉTAILLÉ
+     * =========================================================================
+     */
+    const BOSS_3D_VISUAL_CONFIGS = {
+      aegis:    { primary: 0x1e48a8, secondary: 0xf0b43c, dark: 0x111e3d, cape: 0x17357a, capeTrim: 0xf0b43c, energy: 0x29e3ff, wings: true, shield: false, hood: false, crown: false, staff: false, lance: false },
+      vanguard: { primary: 0xb8292f, secondary: 0xd8e0eb, dark: 0x1f2530, cape: 0x7a161c, capeTrim: 0x4de8ff, energy: 0x4de8ff, wings: false, shield: true, hood: false, crown: false, staff: false, lance: false },
+      umbra:    { primary: 0x2c1a47, secondary: 0x563487, dark: 0x120d1d, cape: 0x23143b, capeTrim: 0xb86bff, energy: 0xc97aff, wings: false, shield: false, hood: true, crown: false, staff: false, lance: false },
+      sol:      { primary: 0xf2b329, secondary: 0xd6362b, dark: 0x8f1d16, cape: 0xcf3427, capeTrim: 0xffd55a, energy: 0xfff07c, wings: false, shield: false, hood: false, crown: true, staff: true, lance: false },
+      kronos:   { primary: 0x0f3b78, secondary: 0xf5b942, dark: 0x0b1528, cape: 0x132c54, capeTrim: 0x38bdf8, energy: 0x38bdf8, wings: true, shield: false, hood: false, crown: true, staff: false, lance: true }
+    };
+
+    const Boss3DRenderer = {
+      scene: null, camera: null, renderer: null,
+      bodyPivot: null, headGroup: null,
+      leftShoulder: null, leftElbow: null,
+      rightShoulder: null, rightElbow: null,
+      leftLeg: null, rightLeg: null,
+      capeGeo: null, capeBasePos: null, capeMesh: null, trimMesh: null,
+      wingsGroup: null, shieldGroup: null, hoodGroup: null, crownGroup: null, clawsGroup: null, staffGroup: null, lanceGroup: null,
+      primaryMat: null, secondaryMat: null, darkMat: null, capeMat: null, capeTrimMat: null, energyMat: null,
+      clock: 0, attackAnimType: null, attackAnimStart: 0, initialized: false,
+
+      ensureInit() {
+        if (this.initialized) return;
+        const host = document.getElementById('boss3d-canvas-host');
+        if (!host || !window.THREE) return;
+        this.initialized = true;
+
+        const THREE = window.THREE;
+        const w = host.clientWidth || 360;
+        const h = host.clientHeight || 240;
+
+        this.scene = new THREE.Scene();
+        this.camera = new THREE.PerspectiveCamera(40, w / h, 0.1, 50);
+        this.camera.position.set(0, 1.55, 4.5);
+        this.camera.lookAt(0, 1.05, 0);
+
+        this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+        this.renderer.setSize(w, h);
+        this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+        host.innerHTML = '';
+        host.appendChild(this.renderer.domElement);
+
+        this.scene.add(new THREE.HemisphereLight(0xc4d8ff, 0x161c2e, 1.0));
+        const dir = new THREE.DirectionalLight(0xfff2d6, 2.2);
+        dir.position.set(3, 5, 4);
+        this.scene.add(dir);
+
+        this.primaryMat = new THREE.MeshStandardMaterial({ color: 0x1e48a8, metalness: 0.68, roughness: 0.26 });
+        this.secondaryMat = new THREE.MeshStandardMaterial({ color: 0xf0b43c, metalness: 0.84, roughness: 0.22 });
+        this.darkMat = new THREE.MeshStandardMaterial({ color: 0x111e3d, metalness: 0.55, roughness: 0.4 });
+        this.capeMat = new THREE.MeshStandardMaterial({ color: 0x17357a, metalness: 0.2, roughness: 0.6, side: THREE.DoubleSide });
+        this.capeTrimMat = new THREE.MeshStandardMaterial({ color: 0xf0b43c, metalness: 0.75, roughness: 0.25, side: THREE.DoubleSide });
+        this.energyMat = new THREE.MeshStandardMaterial({ color: 0x29e3ff, emissive: 0x29e3ff, emissiveIntensity: 1.7 });
+
+        const addPart = (parent, geo, mat, pos, rot) => {
+          const m = new THREE.Mesh(geo, mat);
+          if (pos) m.position.set(pos[0], pos[1], pos[2]);
+          if (rot) m.rotation.set(rot[0], rot[1], rot[2]);
+          parent.add(m);
+          return m;
+        };
+
+        this.bodyPivot = new THREE.Group();
+        this.bodyPivot.position.y = 0.92;
+        this.scene.add(this.bodyPivot);
+
+        addPart(this.bodyPivot, new THREE.BoxGeometry(0.72, 0.54, 0.38), this.primaryMat, [0, 0.42, 0]);
+        addPart(this.bodyPivot, new THREE.CylinderGeometry(0.25, 0.29, 0.30, 16), this.darkMat, [0, 0.04, 0]);
+        addPart(this.bodyPivot, new THREE.SphereGeometry(0.085, 16, 16), this.energyMat, [0, 0.45, 0.21]);
+        addPart(this.bodyPivot, new THREE.CylinderGeometry(0.30, 0.30, 0.10, 16), this.secondaryMat, [0, -0.14, 0]);
+
+        this.headGroup = new THREE.Group();
+        this.headGroup.position.set(0, 0.82, 0);
+        this.bodyPivot.add(this.headGroup);
+        addPart(this.headGroup, new THREE.SphereGeometry(0.22, 22, 18), this.secondaryMat, [0, 0.10, 0]);
+        addPart(this.headGroup, new THREE.BoxGeometry(0.28, 0.075, 0.06), this.energyMat, [0, 0.12, 0.20]);
+
+        this.wingsGroup = new THREE.Group();
+        addPart(this.wingsGroup, new THREE.BoxGeometry(0.26, 0.06, 0.04), this.secondaryMat, [-0.29, 0.12, -0.03], [0, 0, 0.24]);
+        addPart(this.wingsGroup, new THREE.BoxGeometry(0.26, 0.06, 0.04), this.secondaryMat, [0.29, 0.12, -0.03], [0, 0, -0.24]);
+        this.headGroup.add(this.wingsGroup);
+
+        this.hoodGroup = new THREE.Group();
+        addPart(this.hoodGroup, new THREE.SphereGeometry(0.255, 22, 18), this.primaryMat, [0, 0.11, -0.03]);
+        addPart(this.hoodGroup, new THREE.ConeGeometry(0.07, 0.24, 6), this.capeTrimMat, [-0.15, 0.38, -0.06], [0, 0, 0.25]);
+        addPart(this.hoodGroup, new THREE.ConeGeometry(0.07, 0.24, 6), this.capeTrimMat, [0.15, 0.38, -0.06], [0, 0, -0.25]);
+        this.headGroup.add(this.hoodGroup);
+
+        this.crownGroup = new THREE.Group();
+        for (let i = -2; i <= 2; i++) {
+          const h = i === 0 ? 0.24 : 0.16;
+          addPart(this.crownGroup, new THREE.ConeGeometry(0.045, h, 5), this.primaryMat, [i * 0.085, 0.32 + h * 0.35, 0.02], [0, 0, -i * 0.12]);
+        }
+        this.headGroup.add(this.crownGroup);
+
+        const makeArm = (side) => {
+          const sh = new THREE.Group();
+          sh.position.set(side * 0.46, 0.56, 0);
+          this.bodyPivot.add(sh);
+          addPart(sh, new THREE.SphereGeometry(0.18, 16, 14), this.secondaryMat, [side * 0.05, 0, 0], [0, 0, -side * 0.2]);
+          addPart(sh, new THREE.CylinderGeometry(0.11, 0.10, 0.34, 14), this.darkMat, [side * 0.06, -0.22, 0]);
+          const el = new THREE.Group();
+          el.position.set(side * 0.06, -0.40, 0);
+          sh.add(el);
+          addPart(el, new THREE.CylinderGeometry(0.10, 0.12, 0.34, 14), this.primaryMat, [0, -0.18, 0.04], [0.18, 0, 0]);
+          addPart(el, new THREE.BoxGeometry(0.14, 0.12, 0.15), this.secondaryMat, [0, -0.37, 0.08]);
+          return { sh, el };
+        };
+
+        const L = makeArm(-1);
+        const R = makeArm(1);
+        this.leftShoulder = L.sh; this.leftElbow = L.el;
+        this.rightShoulder = R.sh; this.rightElbow = R.el;
+
+        this.shieldGroup = new THREE.Group();
+        this.shieldGroup.position.set(-0.14, -0.20, 0.14);
+        this.shieldGroup.rotation.y = -0.35;
+        addPart(this.shieldGroup, new THREE.CylinderGeometry(0.34, 0.34, 0.05, 6), this.secondaryMat, [0, 0, 0], [Math.PI / 2, 0, 0]);
+        addPart(this.shieldGroup, new THREE.CylinderGeometry(0.24, 0.24, 0.06, 6), this.primaryMat, [0, 0, 0.01], [Math.PI / 2, 0, 0]);
+        addPart(this.shieldGroup, new THREE.SphereGeometry(0.08, 14, 14), this.energyMat, [0, 0, 0.05]);
+        this.leftElbow.add(this.shieldGroup);
+
+        this.clawsGroup = new THREE.Group();
+        for (let c = -1; c <= 1; c++) {
+          addPart(this.clawsGroup, new THREE.ConeGeometry(0.022, 0.22, 5), this.energyMat, [c * 0.04, -0.50, 0.14], [Math.PI * 0.85, 0, 0]);
+        }
+        this.rightElbow.add(this.clawsGroup);
+
+        this.staffGroup = new THREE.Group();
+        this.staffGroup.position.set(0.04, -0.36, 0.12);
+        this.staffGroup.rotation.x = 0.25;
+        addPart(this.staffGroup, new THREE.CylinderGeometry(0.025, 0.025, 1.4, 12), this.secondaryMat, [0, 0.25, 0]);
+        addPart(this.staffGroup, new THREE.TorusGeometry(0.14, 0.025, 10, 24), this.secondaryMat, [0, 0.98, 0]);
+        addPart(this.staffGroup, new THREE.SphereGeometry(0.09, 16, 14), this.energyMat, [0, 0.98, 0]);
+        this.rightElbow.add(this.staffGroup);
+
+        this.lanceGroup = new THREE.Group();
+        this.lanceGroup.position.set(0.04, -0.36, 0.12);
+        addPart(this.lanceGroup, new THREE.CylinderGeometry(0.022, 0.022, 1.5, 10), this.secondaryMat, [0, 0.25, 0]);
+        addPart(this.lanceGroup, new THREE.ConeGeometry(0.085, 0.34, 6), this.energyMat, [0, 1.12, 0]);
+        this.rightElbow.add(this.lanceGroup);
+
+        const makeLeg = (side) => {
+          const hip = new THREE.Group();
+          hip.position.set(side * 0.19, -0.18, 0);
+          this.bodyPivot.add(hip);
+          addPart(hip, new THREE.CylinderGeometry(0.14, 0.12, 0.40, 14), this.darkMat, [0, -0.22, 0]);
+          addPart(hip, new THREE.BoxGeometry(0.15, 0.12, 0.16), this.secondaryMat, [0, -0.43, 0.05]);
+          addPart(hip, new THREE.CylinderGeometry(0.12, 0.13, 0.40, 14), this.primaryMat, [0, -0.66, 0]);
+          addPart(hip, new THREE.BoxGeometry(0.17, 0.11, 0.26), this.secondaryMat, [0, -0.85, 0.05]);
+          return hip;
+        };
+        this.leftLeg = makeLeg(-1);
+        this.rightLeg = makeLeg(1);
+
+        this.capeGeo = new THREE.PlaneGeometry(0.76, 1.10, 10, 14);
+        this.capeGeo.translate(0, -0.55, 0);
+        this.capeBasePos = new Float32Array(this.capeGeo.attributes.position.array);
+        this.capeMesh = new THREE.Mesh(this.capeGeo, this.capeMat);
+        this.capeMesh.position.set(0, 0.64, -0.20);
+        this.bodyPivot.add(this.capeMesh);
+
+        this.trimMesh = new THREE.Mesh(new THREE.BoxGeometry(0.78, 0.045, 0.025), this.capeTrimMat);
+        this.trimMesh.position.set(0, -1.09, 0);
+        this.capeMesh.add(this.trimMesh);
+      },
+
+      applyPreset(bossObj) {
+        this.ensureInit();
+        if (!this.renderer || !window.THREE) return;
+        const cfg = BOSS_3D_VISUAL_CONFIGS[bossObj.bossPreset] || BOSS_3D_VISUAL_CONFIGS.aegis;
+        this.primaryMat.color.setHex(cfg.primary);
+        this.secondaryMat.color.setHex(cfg.secondary);
+        this.darkMat.color.setHex(cfg.dark);
+        this.capeMat.color.setHex(cfg.cape);
+        this.capeTrimMat.color.setHex(cfg.capeTrim);
+        this.energyMat.color.setHex(cfg.energy);
+        this.energyMat.emissive.setHex(cfg.energy);
+
+        this.wingsGroup.visible = cfg.wings;
+        this.shieldGroup.visible = cfg.shield;
+        this.hoodGroup.visible = cfg.hood;
+        this.crownGroup.visible = cfg.crown;
+        this.clawsGroup.visible = cfg.hood;
+        this.staffGroup.visible = cfg.staff;
+        this.lanceGroup.visible = cfg.lance;
+      },
+
+      triggerArmAttack(moveType, now) {
+        this.attackAnimType = moveType;
+        this.attackAnimStart = now;
+      },
+
+      updateCape(t, windBoost = 0) {
+        if (!this.capeGeo || !this.capeBasePos) return;
+        const posAttr = this.capeGeo.attributes.position;
+        const arr = posAttr.array;
+        const wind = 1.1 + windBoost * 1.4;
+        const speed = 2.6 + wind * 2.1;
+        const amp = 0.04 + wind * 0.08;
+
+        for (let i = 0; i < arr.length; i += 3) {
+          const bx = this.capeBasePos[i];
+          const by = this.capeBasePos[i + 1];
+          const depthFactor = Math.min(1, Math.abs(by) / 1.10);
+          const flutter = Math.sin(t * speed - Math.abs(by) * 3.4 + bx * 2.5) * amp * depthFactor;
+          const lift = -Math.pow(depthFactor, 1.35) * (0.14 + wind * 0.24);
+          arr[i + 2] = this.capeBasePos[i + 2] + flutter + lift;
+        }
+        posAttr.needsUpdate = true;
+        this.capeGeo.computeVertexNormals();
+      },
+
+      update(now, dt) {
+        if (!this.renderer || !this.bodyPivot) return;
+        const host = document.getElementById('boss3d-canvas-host');
+        if (host && host.clientWidth > 0 && host.clientHeight > 0) {
+          this.renderer.setSize(host.clientWidth, host.clientHeight, false);
+          this.camera.aspect = host.clientWidth / host.clientHeight;
+          this.camera.updateProjectionMatrix();
+        }
+
+        this.clock += dt;
+        const breath = Math.sin(this.clock * 2.4) * 0.035;
+        this.bodyPivot.position.y = 0.92 + breath;
+        this.headGroup.rotation.y = Math.sin(this.clock * 1.3) * 0.16;
+
+        let lShX = 0.10, lShZ = 0.18, lElX = -0.32;
+        let rShX = -0.14, rShZ = -0.18, rElX = -0.35;
+        let lungeY = 0, windBoost = 0;
+
+        if (this.attackAnimType) {
+          const el = now - this.attackAnimStart;
+          const dur = 600;
+          if (el < dur) {
+            const p = el / dur;
+            const swing = Math.sin(p * Math.PI);
+            windBoost = swing;
+            if (this.attackAnimType === 'quick') {
+              const jab = Math.sin(p * Math.PI * 2);
+              rShX = -0.95 * Math.max(0, jab); rElX = -0.15;
+              lShX = -0.85 * Math.max(0, -jab); lElX = -0.15;
+              lungeY = -0.16 * swing;
+            } else if (this.attackAnimType === 'special') {
+              lShX = -1.25 * swing; rShX = -1.25 * swing;
+              lElX = -0.18; rElX = -0.18;
+              lungeY = -0.22 * swing;
+            } else {
+              const open = p < 0.45 ? (p / 0.45) : Math.max(0, 1 - (p - 0.45) / 0.55);
+              lShZ = 0.18 + open * 0.95; rShZ = -0.18 - open * 0.95;
+              lShX = -1.35 * swing; rShX = -1.35 * swing;
+              lElX = -0.12; rElX = -0.12;
+              lungeY = -0.26 * swing;
+            }
+          } else {
+            this.attackAnimType = null;
+          }
+        } else {
+          lShX += Math.sin(this.clock * 2.1) * 0.05;
+          rShX -= Math.sin(this.clock * 2.1) * 0.05;
+        }
+
+        this.bodyPivot.position.y += lungeY;
+        this.leftShoulder.rotation.set(lShX, 0, lShZ);
+        this.leftElbow.rotation.set(lElX, 0, 0);
+        this.rightShoulder.rotation.set(rShX, 0, rShZ);
+        this.rightElbow.rotation.set(rElX, 0, 0);
+
+        this.leftLeg.rotation.set(0.08 + Math.sin(this.clock * 1.5) * 0.04, 0, 0.06);
+        this.rightLeg.rotation.set(-0.08 - Math.sin(this.clock * 1.5) * 0.04, 0, -0.06);
+
+        this.updateCape(this.clock, windBoost);
+        this.renderer.render(this.scene, this.camera);
+      }
+    };
+
+    /**
+     * =========================================================================
+     * 9. MOTEUR DE COMBAT 2D/3D (3 HÉROS INDÉPENDANTS + DÉGÂTS 100% / 30%)
+     * =========================================================================
+     */
+    const bEls = {
+      screenBattle: document.getElementById('screen-battle'),
+      arenaStage: document.getElementById('arena-stage'),
+      duel2dLayer: document.getElementById('duel2d-fighters-layer'),
+      boss3dLayer: document.getElementById('boss3d-layer'),
+      hudPlayerSingleBox: document.getElementById('hud-player-single-box'),
+      hudSquad3Strip: document.getElementById('hud-squad3-strip'),
+      enemyWaitBanner: document.getElementById('enemy-wait-banner'),
+      enemyWaitProgress: document.getElementById('enemy-wait-progress'),
+      victoryShowcaseBanner: document.getElementById('victory-showcase-banner'),
+      victoryShowcaseText: document.getElementById('victory-showcase-text'),
+      battleControlsDeck: document.getElementById('battle-controls-deck'),
+      slotPlayer: document.getElementById('slot-player'),
+      slotEnemy: document.getElementById('slot-enemy'),
+      shadowPlayer: document.getElementById('shadow-player'),
+      shadowEnemy: document.getElementById('shadow-enemy'),
+      fighterPlayerWrap: document.getElementById('fighter-player-wrap'),
+      fighterEnemyWrap: document.getElementById('fighter-enemy-wrap'),
+      fighterPlayerImg: document.getElementById('fighter-player-img'),
+      fighterEnemyImg: document.getElementById('fighter-enemy-img'),
+      hudPlayerAvatar: document.getElementById('hud-player-avatar'),
+      hudEnemyAvatar: document.getElementById('hud-enemy-avatar'),
+      hudPlayerName: document.getElementById('hud-player-name'),
+      hudEnemyName: document.getElementById('hud-enemy-name'),
+      hudPlayerHp: document.getElementById('hud-player-hp'),
+      hudEnemyHp: document.getElementById('hud-enemy-hp'),
+      barPlayerHp: document.getElementById('bar-player-hp'),
+      barEnemyHp: document.getElementById('bar-enemy-hp'),
+      barPlayerUlt: document.getElementById('bar-player-ult'),
+      barEnemyUlt: document.getElementById('bar-enemy-ult'),
+      hudPlayerShield: document.getElementById('hud-player-shield'),
+      hudEnemyShield: document.getElementById('hud-enemy-shield'),
+      dmgAnchorPlayer: document.getElementById('dmg-anchor-player'),
+      dmgAnchorEnemy: document.getElementById('dmg-anchor-enemy'),
+      dmgAnchorBoss3d: document.getElementById('dmg-anchor-boss3d'),
+      combatMessage: document.getElementById('combat-message'),
+      turnPill: document.getElementById('turn-pill'),
+      labelQuickChance: document.getElementById('label-quick-chance'),
+      labelSpecialMove: document.getElementById('label-special-move'),
+      labelUltMove: document.getElementById('label-ult-move'),
+      btnUltMove: document.getElementById('btn-ult-move'),
+      ultimateCutin: document.getElementById('ultimate-cutin'),
+      cutinHeroImg: document.getElementById('cutin-hero-img'),
+      cutinAttackName: document.getElementById('cutin-attack-name')
+    };
+
+    function getActiveSquadMember() {
+      const b = state.battle;
+      return b.squad3[b.activeSquadIdx] || b.squad3[0];
+    }
+
+    function getCurrentPlayerActiveHero() {
+      const b = state.battle;
+      if (b.mode === 'boss3d') return getActiveSquadMember().hero;
+      return b.playerHero;
+    }
+
+    function getCurrentPlayerUltValue() {
+      const b = state.battle;
+      if (b.mode === 'boss3d') return getActiveSquadMember().ult;
+      return b.player.ult;
+    }
+
+    function getCurrentQuickRepeatChance(hero) {
+      const baseChance = RARITY_QUICK_REPEAT_BASE[hero.rarity] || 0.25;
+      const streak = state.battle.quickStreak || 0;
+      return baseChance / Math.pow(2, streak);
+    }
+
+    function getCombatCoords(side, squadIdxOverride = null) {
+      const b = state.battle;
+      const w = DeterministicRenderer.canvas.width;
+      const h = DeterministicRenderer.canvas.height;
+      if (b.mode === 'boss3d') {
+        if (side === 'enemy') return { x: w * 0.5, y: h * 0.28 };
+        const idx = squadIdxOverride !== null ? squadIdxOverride : (b.activeSquadIdx || 0);
+        const xFrac = idx === 0 ? 0.17 : (idx === 1 ? 0.5 : 0.83);
+        return { x: w * xFrac, y: h * 0.80 };
+      }
+      return { x: side === 'player' ? w * 0.25 : w * 0.75, y: h * 0.56 };
+    }
+
+    const DeterministicRenderer = {
+      canvas: document.getElementById('combat-fx-canvas'),
+      rafId: null,
+      lastFrameNow: 0,
+
+      resize() {
+        if (!this.canvas || !this.canvas.parentElement) return;
+        const rect = this.canvas.parentElement.getBoundingClientRect();
+        this.canvas.width = Math.max(300, Math.round(rect.width));
+        this.canvas.height = Math.max(260, Math.round(rect.height));
+      },
+
+      startLoop() {
+        if (this.rafId !== null) return;
+        this.lastFrameNow = performance.now();
+        const step = (now) => {
+          const dt = Math.min(0.05, (now - this.lastFrameNow) / 1000);
+          this.lastFrameNow = now;
+          this.update(now, dt);
+          this.rafId = requestAnimationFrame(step);
+        };
+        this.rafId = requestAnimationFrame(step);
+      },
+
+      resetFighterTransforms() {
+        bEls.slotPlayer.style.zIndex = '10'; bEls.slotEnemy.style.zIndex = '10';
+        bEls.shadowPlayer.style.opacity = '1'; bEls.shadowEnemy.style.opacity = '1';
+        bEls.fighterPlayerWrap.style.transform = ''; bEls.fighterPlayerWrap.style.filter = ''; bEls.fighterPlayerWrap.style.opacity = '1';
+        bEls.fighterPlayerWrap.classList.add('fighter-idle-left');
+        bEls.fighterEnemyWrap.style.transform = ''; bEls.fighterEnemyWrap.style.filter = ''; bEls.fighterEnemyWrap.style.opacity = '1';
+        bEls.fighterEnemyWrap.classList.add('fighter-idle-right');
+      },
+
+      applyFighterPose(side, offsetX, offsetY, scaleMult, hitFlashIntensity, rotateDeg = 0, opacity = 1, customFilter = '') {
+        if (state.battle.mode === 'boss3d') return;
+        const wrap = side === 'player' ? bEls.fighterPlayerWrap : bEls.fighterEnemyWrap;
+        wrap.classList.remove('fighter-idle-left', 'fighter-idle-right');
+        const dirSign = side === 'player' ? 1 : -1;
+        wrap.style.transform = `translate(${offsetX.toFixed(1)}px, ${offsetY.toFixed(1)}px) rotate(${rotateDeg.toFixed(1)}deg) scaleX(${(dirSign * scaleMult).toFixed(3)}) scaleY(${scaleMult.toFixed(3)})`;
+        wrap.style.opacity = opacity.toFixed(3);
+        if (customFilter) wrap.style.filter = customFilter;
+        else if (hitFlashIntensity > 0) wrap.style.filter = `brightness(${(1 + hitFlashIntensity * 1.9).toFixed(2)}) drop-shadow(0 0 18px #ef4444)`;
+        else wrap.style.filter = '';
+      },
+
+      drawDirectedProjectile(ctx, x1, y1, x2, y2, progress, color, color2) {
+        const curX = x1 + (x2 - x1) * progress;
+        const curY = y1 + (y2 - y1) * progress;
+        const angle = Math.atan2(y2 - y1, x2 - x1);
+
+        ctx.save();
+        ctx.strokeStyle = color; ctx.globalAlpha = 0.55; ctx.lineWidth = 8; ctx.lineCap = 'round';
+        ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(curX, curY); ctx.stroke();
+
+        ctx.translate(curX, curY); ctx.rotate(angle);
+        ctx.shadowBlur = 18; ctx.shadowColor = color; ctx.fillStyle = '#ffffff';
+        ctx.beginPath(); ctx.arc(0, 0, 12, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = color2; ctx.lineWidth = 4;
+        ctx.beginPath(); ctx.arc(0, 0, 18, 0, Math.PI * 2); ctx.stroke();
+        ctx.restore();
+      },
+
+      drawDirectedBeam(ctx, x1, y1, x2, y2, beamT, fadeOut, color) {
+        const curX = x1 + (x2 - x1) * beamT;
+        const curY = y1 + (y2 - y1) * beamT;
+        const width = (28 + Math.sin(beamT * Math.PI * 4) * 6) * fadeOut;
+
+        ctx.save(); ctx.lineCap = 'round'; ctx.shadowBlur = 28; ctx.shadowColor = color;
+        ctx.strokeStyle = color; ctx.lineWidth = Math.max(2, width);
+        ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(curX, curY); ctx.stroke();
+
+        ctx.strokeStyle = '#ffffff'; ctx.lineWidth = Math.max(1, width * 0.45);
+        ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(curX, curY); ctx.stroke();
+        ctx.restore();
+      },
+
+      drawImpactBurst(ctx, tx, ty, postT, color, color2, maxRadius) {
+        const radius = 20 + postT * maxRadius;
+        ctx.save(); ctx.globalAlpha = Math.max(0, 1 - postT); ctx.shadowBlur = 22; ctx.shadowColor = color;
+        ctx.strokeStyle = color; ctx.lineWidth = 7 * (1 - postT * 0.4);
+        ctx.beginPath(); ctx.arc(tx, ty, radius, 0, Math.PI * 2); ctx.stroke();
+
+        ctx.fillStyle = color2;
+        ctx.beginPath(); ctx.arc(tx, ty, radius * 0.4 * (1 - postT * 0.5), 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+      },
+
+      drawShieldFX(ctx, actorX, actorY, elapsed) {
+        const duration = 450;
+        if (elapsed > duration) return;
+        const t = Math.min(1, elapsed / duration);
+        const radius = 30 + Math.sin(t * Math.PI) * 30;
+        ctx.save(); ctx.globalAlpha = Math.sin(t * Math.PI) * 0.92; ctx.shadowBlur = 18; ctx.shadowColor = '#22d3ee';
+        ctx.strokeStyle = '#22d3ee'; ctx.lineWidth = 4;
+        ctx.beginPath();
+        for (let s = 0; s < 6; s++) {
+          const a = (Math.PI * 2 * s) / 6 + t * 0.6;
+          const px = actorX + Math.cos(a) * radius;
+          const py = actorY + Math.sin(a) * radius;
+          if (s === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+        }
+        ctx.closePath(); ctx.stroke(); ctx.restore();
+      },
+
+      update(now, dt) {
+        this.resize();
+        const ctx = this.canvas.getContext('2d');
+        ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+        const b = state.battle;
+
+        if (b.mode === 'boss3d') Boss3DRenderer.update(now, dt);
+
+        if (now < b.shakeUntil) {
+          const rem = Math.min(1, (b.shakeUntil - now) / 350);
+          bEls.arenaStage.style.transform = `translate(${(Math.sin(now * 0.085) * 10 * rem).toFixed(1)}px, ${(Math.cos(now * 0.115) * 6 * rem).toFixed(1)}px)`;
+        } else if (bEls.arenaStage.style.transform) {
+          bEls.arenaStage.style.transform = '';
+        }
+
+        if (b.phase === 'executing_turn' && b.activeTurn) {
+          const turn = b.activeTurn;
+          const elapsed = now - turn.startTime;
+          const timing = MOVE_TIMINGS[turn.moveType];
+          const attackerHero = turn.actor === 'player' ? getCurrentPlayerActiveHero() : b.enemyHero;
+          const fromPos = getCombatCoords(turn.actor);
+          const toPos   = getCombatCoords(turn.target);
+          const dirSign = turn.actor === 'player' ? 1 : -1;
+
+          if (!turn.impactTriggered && elapsed >= timing.impactTime) {
+            turn.impactTriggered = true;
+            executeExactImpactFrame(turn, now);
+            if (b.phase === 'ko_cinematic') return;
+          }
+
+          if (turn.moveType === 'ultimate') {
+            if (elapsed < 320) {
+              const cutP = elapsed / 320;
+              bEls.ultimateCutin.classList.remove('hidden');
+              const slideX = cutP < 0.2 ? (-100 + (cutP / 0.2) * 100) : 0;
+              bEls.ultimateCutin.style.transform = `translateY(-50%) translateX(${slideX.toFixed(1)}%) skewX(-10deg)`;
+            } else {
+              bEls.ultimateCutin.classList.add('hidden');
+            }
+          }
+
+          if (b.mode === '1v1') {
+            let atkOffsetX = 0, atkOffsetY = 0, atkScale = 1, tgtOffsetX = 0, tgtHitFlash = 0;
+            if (turn.moveType === 'quick') {
+              if (elapsed < timing.impactTime) {
+                const p = elapsed / timing.impactTime;
+                atkOffsetX = dirSign * 92 * Math.sin(p * (Math.PI / 2));
+                atkScale = 1 + 0.08 * p;
+              } else {
+                const r = Math.min(1, (elapsed - timing.impactTime) / (timing.endTime - timing.impactTime));
+                atkOffsetX = dirSign * 92 * (1 - r);
+                atkScale = 1 + 0.08 * (1 - r);
+              }
+            } else if (turn.moveType === 'shield') {
+              const p = Math.min(1, elapsed / timing.endTime);
+              atkOffsetY = -8 * Math.sin(p * Math.PI);
+            }
+            if (turn.moveType !== 'shield' && elapsed >= timing.impactTime) {
+              const hitElapsed = elapsed - timing.impactTime;
+              if (hitElapsed < 260) {
+                const hp = hitElapsed / 260;
+                tgtOffsetX = dirSign * 22 * Math.sin(hp * Math.PI) * (1 - hp * 0.4);
+                tgtHitFlash = Math.max(0, 1 - hp * 1.4);
+              }
+            }
+            this.applyFighterPose(turn.actor, atkOffsetX, atkOffsetY, atkScale, 0);
+            if (turn.target !== turn.actor) this.applyFighterPose(turn.target, tgtOffsetX, 0, 1, tgtHitFlash);
+          }
+
+          if (turn.moveType === 'quick') {
+            if (elapsed >= timing.impactTime) {
+              const postT = Math.min(1, (elapsed - timing.impactTime) / (timing.endTime - timing.impactTime));
+              this.drawImpactBurst(ctx, toPos.x, toPos.y, postT, attackerHero.color, attackerHero.color2, 54);
+            }
+          } else if (turn.moveType === 'special') {
+            if (elapsed < timing.impactTime) {
+              const p = Math.max(0, Math.min(1, elapsed / timing.impactTime));
+              this.drawDirectedProjectile(ctx, fromPos.x, fromPos.y, toPos.x, toPos.y, p, attackerHero.color, attackerHero.color2);
+            } else {
+              const postT = Math.min(1, (elapsed - timing.impactTime) / (timing.endTime - timing.impactTime));
+              this.drawImpactBurst(ctx, toPos.x, toPos.y, postT, attackerHero.color, attackerHero.color2, 70);
+            }
+          } else if (turn.moveType === 'shield') {
+            this.drawShieldFX(ctx, fromPos.x, fromPos.y, elapsed);
+          } else if (turn.moveType === 'ultimate') {
+            const beamStart = 320;
+            if (elapsed >= beamStart && elapsed <= timing.impactTime + 110) {
+              const beamT = Math.min(1, (elapsed - beamStart) / (timing.impactTime - beamStart));
+              const fadeOut = elapsed > timing.impactTime ? Math.max(0, 1 - (elapsed - timing.impactTime) / 110) : 1;
+              this.drawDirectedBeam(ctx, fromPos.x, fromPos.y, toPos.x, toPos.y, beamT, fadeOut, attackerHero.color);
+            }
+            if (elapsed >= timing.impactTime) {
+              const postT = Math.min(1, (elapsed - timing.impactTime) / (timing.endTime - timing.impactTime));
+              this.drawImpactBurst(ctx, toPos.x, toPos.y, postT, attackerHero.color, '#ffffff', 92);
+            }
+          }
+
+          if (elapsed >= timing.endTime) {
+            bEls.ultimateCutin.classList.add('hidden');
+            this.resetFighterTransforms();
+            finishCurrentTurn(turn, now);
+          }
+          return;
+        }
+
+        if (b.phase === 'enemy_wait') {
+          const waitElapsed = now - b.waitStartTime;
+          bEls.enemyWaitProgress.style.width = `${Math.min(100, (waitElapsed / ENEMY_WAIT_DURATION) * 100).toFixed(1)}%`;
+          if (waitElapsed >= ENEMY_WAIT_DURATION) {
+            bEls.enemyWaitBanner.classList.add('hidden');
+            this.resetFighterTransforms();
+            launchEnemyTurn(now);
+          }
+          return;
+        }
+
+        if (b.phase === 'ko_cinematic') {
+          const koElapsed = now - b.koStartTime;
+          const winnerHero = b.winnerSide === 'player' ? getCurrentPlayerActiveHero() : b.enemyHero;
+
+          if (b.mode === '1v1') {
+            const w = this.canvas.width;
+            const loserSign = b.loserSide === 'player' ? -1 : 1;
+            const tFall = Math.min(1, koElapsed / KO_STEP1_END);
+            const easeFall = 1 - Math.pow(1 - tFall, 2.2);
+
+            this.applyFighterPose(
+              b.loserSide, loserSign * 26 * easeFall, 34 * easeFall, 0.94, 0,
+              loserSign * 75 * easeFall, Math.max(0.15, 1 - tFall * 0.85),
+              `grayscale(${(tFall * 100).toFixed(0)}%) brightness(${(1 - tFall * 0.35).toFixed(2)})`
+            );
+
+            if (koElapsed >= KO_STEP1_END) {
+              if (!b.koBannerShown) {
+                b.koBannerShown = true;
+                bEls.battleControlsDeck.classList.add('hidden');
+                bEls.victoryShowcaseText.textContent = `${winnerHero.name} — VICTOIRE !`;
+                bEls.victoryShowcaseBanner.classList.remove('hidden');
+              }
+              const tCenter = Math.min(1, (koElapsed - KO_STEP1_END) / 650);
+              const easeCenter = 1 - Math.pow(1 - tCenter, 3);
+              const anchorX = b.winnerSide === 'player' ? w * 0.25 : w * 0.75;
+              const shiftX = (w * 0.5 - anchorX) * easeCenter;
+              this.applyFighterPose(
+                b.winnerSide, shiftX, -18 * easeCenter, 1 + 0.55 * easeCenter, 0, 0, 1,
+                `drop-shadow(0 0 22px ${winnerHero.color}) drop-shadow(0 0 10px #facc15)`
+              );
+            }
+          } else if (koElapsed >= KO_STEP1_END && !b.koBannerShown) {
+            b.koBannerShown = true;
+            bEls.battleControlsDeck.classList.add('hidden');
+            bEls.victoryShowcaseText.textContent = b.winnerSide === 'player' ? 'ESCOUADE — VICTOIRE !' : `${b.enemyHero.name} — VICTOIRE !`;
+            bEls.victoryShowcaseBanner.classList.remove('hidden');
+          }
+
+          if (koElapsed >= KO_STEP2_END && !b.modalShown) {
+            b.modalShown = true;
+            concludeBattleModal(b.winnerSide === 'player');
+          }
+        }
+      }
+    };
+
+    window.addEventListener('resize', () => DeterministicRenderer.resize());
+
+    /**
+     * =========================================================================
+     * 10. LANCEMENT & DÉROULEMENT DES COMBATS (1v1 2D & 3D SUPER BOSS)
+     * =========================================================================
+     */
+    function launchDuel(playerHeroObj, enemyHeroObj, encounterObj = null) {
+      state.currentEncounterId = encounterObj ? encounterObj.id : null;
+      const now = performance.now();
+
+      state.battle = {
+        mode: '1v1', phase: 'player_ready', activeTurn: null, waitStartTime: 0, koStartTime: 0,
+        winnerSide: null, loserSide: null, koBannerShown: false, modalShown: false, shakeUntil: 0,
+        quickStreak: 0, playerHero: playerHeroObj, enemyHero: enemyHeroObj,
+        squad3: [], squadTurnOrder: [], activeSquadIdx: 0,
+        player: { hp: playerHeroObj.hp, maxHp: playerHeroObj.hp, ult: 0, shield: false },
+        enemy:  { hp: enemyHeroObj.hp, maxHp: enemyHeroObj.hp, ult: 0, shield: false }
+      };
+
+      bEls.arenaStage.className = 'studio-arena flex-1 min-h-[340px] sm:min-h-[430px] w-full relative overflow-hidden';
+      bEls.duel2dLayer.classList.remove('hidden');
+      bEls.boss3dLayer.classList.add('hidden');
+      bEls.hudPlayerSingleBox.classList.remove('hidden');
+      bEls.hudSquad3Strip.classList.add('hidden');
+
+      setupCommonBattleUI(playerHeroObj, enemyHeroObj);
+      DeterministicRenderer.resetFighterTransforms();
+
+      const pUrl = getSpriteUrl(playerHeroObj);
+      const eUrl = getSpriteUrl(enemyHeroObj);
+      bEls.fighterPlayerImg.src = pUrl; bEls.fighterEnemyImg.src = eUrl;
+      bEls.hudPlayerAvatar.src  = pUrl; bEls.hudEnemyAvatar.src  = eUrl;
+
+      if (playerHeroObj.spd >= enemyHeroObj.spd) {
+        state.battle.phase = 'player_ready';
+        bEls.combatMessage.textContent = `${playerHeroObj.name} prend l'initiative !`;
+        updateBattleHUD();
+      } else {
+        state.battle.phase = 'enemy_wait';
+        state.battle.waitStartTime = now;
+        bEls.enemyWaitBanner.classList.remove('hidden');
+        bEls.enemyWaitProgress.style.width = '0%';
+        bEls.combatMessage.textContent = `${enemyHeroObj.name} est plus rapide et riposte...`;
+        updateBattleHUD();
+      }
+    }
+
+    function launchBoss3DBattle(squad3Objs, bossObj, encounterObj = null) {
+      state.currentEncounterId = encounterObj ? encounterObj.id : null;
+
+      const squadMembers = squad3Objs.map((h, idx) => ({
+        slot: idx, hero: h, hp: h.hp, maxHp: h.hp, ult: 0, shield: false
+      }));
+
+      state.battle = {
+        mode: 'boss3d', phase: 'player_ready', activeTurn: null, waitStartTime: 0, koStartTime: 0,
+        winnerSide: null, loserSide: null, koBannerShown: false, modalShown: false, shakeUntil: 0,
+        quickStreak: 0, playerHero: squadMembers[0].hero, enemyHero: bossObj,
+        squad3: squadMembers, squadTurnOrder: [], activeSquadIdx: 0,
+        player: { hp: squadMembers[0].hp, maxHp: squadMembers[0].maxHp, ult: 0, shield: false },
+        enemy:  { hp: bossObj.hp, maxHp: bossObj.hp, ult: 0, shield: false }
+      };
+
+      bEls.arenaStage.className = 'boss3d-arena flex-1 min-h-[360px] sm:min-h-[450px] w-full relative overflow-hidden';
+      bEls.duel2dLayer.classList.add('hidden');
+      bEls.boss3dLayer.classList.remove('hidden');
+      bEls.hudPlayerSingleBox.classList.add('hidden');
+      bEls.hudSquad3Strip.classList.remove('hidden');
+
+      squadMembers.forEach((m, i) => {
+        const img = document.getElementById(`sq-img-${i}`);
+        if (img) img.src = getSpriteUrl(m.hero);
+      });
+
+      setupCommonBattleUI(squadMembers[0].hero, bossObj);
+      Boss3DRenderer.applyPreset(bossObj);
+      renderSquad3HUD();
+      updateBattleHUD();
+      bEls.combatMessage.textContent = `Tour de ${squadMembers[0].hero.name} (1/3) vs ${bossObj.name} Niv.${bossObj.level} !`;
+    }
+
+    function setupCommonBattleUI(pHero, eHero) {
+      document.getElementById('modal-result').classList.add('hidden');
+      bEls.enemyWaitBanner.classList.add('hidden');
+      bEls.victoryShowcaseBanner.classList.add('hidden');
+      bEls.ultimateCutin.classList.add('hidden');
+      bEls.battleControlsDeck.classList.remove('hidden');
+      bEls.screenBattle.classList.remove('hidden');
+
+      bEls.hudEnemyAvatar.src = getSpriteUrl(eHero);
+      bEls.hudPlayerName.textContent = `${pHero.name} N.${pHero.level}`;
+      bEls.hudEnemyName.textContent  = `${eHero.name} N.${eHero.level}`;
+      bEls.labelSpecialMove.textContent = pHero.special;
+
+      DeterministicRenderer.resize();
+      DeterministicRenderer.startLoop();
+    }
+
+    function renderSquad3HUD() {
+      const b = state.battle;
+      if (b.mode !== 'boss3d') return;
+      bEls.hudSquad3Strip.innerHTML = b.squad3.map((m, idx) => {
+        const isKo = m.hp <= 0;
+        const isTurn = idx === b.activeSquadIdx && !isKo;
+        const hpPct = Math.max(0, (m.hp / m.maxHp) * 100);
+        const slotEl = document.getElementById(`sq-slot-${idx}`);
+        if (slotEl) slotEl.style.opacity = isKo ? '0.28' : (isTurn ? '1' : '0.82');
+        return `
+          <div class="rounded-xl p-1.5 border ${isTurn ? 'bg-sky-950/80 border-sky-400' : (isKo ? 'bg-slate-950/60 border-rose-900/50 opacity-55' : 'bg-slate-900/90 border-slate-800')}">
+            <div class="flex items-center justify-between gap-1">
+              <span class="font-display font-bold text-[9px] text-white truncate">${m.hero.name}</span>
+              <span class="text-[8px] font-bold ${isKo ? 'text-rose-400' : 'text-emerald-300'}">${Math.ceil(m.hp)}/${m.maxHp}</span>
+            </div>
+            <div class="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden mt-1">
+              <div class="h-full bg-gradient-to-r from-emerald-400 to-sky-400 transition-all duration-200" style="width:${hpPct}%"></div>
+            </div>
+            <div class="flex items-center justify-between text-[8px] text-amber-300 font-bold mt-1">
+              <span>ULT ${m.ult}%</span>
+              <span>${m.shield ? '🛡️' : m.hero.element}</span>
+            </div>
+            <div class="w-full h-1 bg-slate-800 rounded-full overflow-hidden mt-0.5">
+              <div class="h-full bg-amber-400 transition-all duration-200" style="width:${m.ult}%"></div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function updateBattleHUD() {
+      const b = state.battle;
+      const activeHero = getCurrentPlayerActiveHero();
+      const activeUlt = getCurrentPlayerUltValue();
+
+      bEls.labelSpecialMove.textContent = activeHero.special;
+
+      if (b.mode === 'boss3d') {
+        renderSquad3HUD();
+      } else {
+        bEls.hudPlayerHp.textContent = `${Math.ceil(b.player.hp)} / ${b.player.maxHp} PV`;
+        bEls.barPlayerHp.style.width = `${Math.max(0, (b.player.hp / b.player.maxHp) * 100)}%`;
+        bEls.barPlayerUlt.style.width = `${b.player.ult}%`;
+        bEls.hudPlayerShield.classList.toggle('hidden', !b.player.shield);
+      }
+
+      bEls.hudEnemyHp.textContent = `${Math.ceil(b.enemy.hp)} / ${b.enemy.maxHp} PV`;
+      bEls.barEnemyHp.style.width = `${Math.max(0, (b.enemy.hp / b.enemy.maxHp) * 100)}%`;
+      bEls.barEnemyUlt.style.width = `${b.enemy.ult}%`;
+      bEls.hudEnemyShield.classList.toggle('hidden', !b.enemy.shield);
+
+      const chancePct = Math.round(getCurrentQuickRepeatChance(activeHero) * 100);
+      bEls.labelQuickChance.textContent = `Rejouer : ${chancePct}% • +25% Ult`;
+      bEls.labelUltMove.textContent = `${activeHero.ult} (${activeUlt}%)`;
+
+      const canAct = b.phase === 'player_ready';
+      document.querySelectorAll('.move-btn').forEach(btn => {
+        if (btn.id === 'btn-ult-move') {
+          const ok = canAct && activeUlt >= 100;
+          btn.disabled = !ok;
+          btn.classList.toggle('ult-ready', ok);
+        } else {
+          btn.disabled = !canAct;
+        }
+      });
+
+      if (b.phase === 'player_ready') {
+        bEls.turnPill.textContent = b.mode === 'boss3d' ? `${activeHero.name}` : 'À TOI';
+        bEls.turnPill.className = 'shrink-0 px-2 py-0.5 rounded text-[10px] font-display font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30';
+      } else {
+        bEls.turnPill.textContent = 'ADVERSAIRE';
+        bEls.turnPill.className = 'shrink-0 px-2 py-0.5 rounded text-[10px] font-display font-bold bg-rose-500/20 text-rose-300 border border-rose-500/30';
+      }
+    }
+
+    function spawnBattlePopup(side, text, colorClass, squadIdxOverride = null) {
+      let anchor = side === 'player' ? bEls.dmgAnchorPlayer : bEls.dmgAnchorEnemy;
+      if (state.battle.mode === 'boss3d') {
+        if (side === 'enemy') anchor = bEls.dmgAnchorBoss3d;
+        else {
+          const idx = squadIdxOverride !== null ? squadIdxOverride : (state.battle.activeSquadIdx || 0);
+          anchor = document.getElementById(`dmg-anchor-sq-${idx}`) || bEls.dmgAnchorPlayer;
+        }
+      }
+      const el = document.createElement('div');
+      el.className = `dmg-popup font-display font-black text-sm sm:text-lg ${colorClass} drop-shadow-[0_2px_8px_rgba(0,0,0,0.95)] whitespace-nowrap`;
+      el.textContent = text;
+      anchor.appendChild(el);
+      setTimeout(() => el.remove(), 960);
+    }
+
+    function computeSingleTargetDamage(atkHero, defHero, moveType, wasShielded, scaleFactor = 1.0) {
+      const atkAff = getAffinityModifier(atkHero.element, defHero.element);
+      const defAffMult = getDefenseAffinityModifier(defHero.element, atkHero.element);
+      const mult = moveType === 'quick' ? 1.0 : (moveType === 'special' ? 1.38 : 2.05);
+      const effAtk = atkHero.atk * atkAff.mult;
+      const effDef = defHero.def * defAffMult;
+      const raw = ((effAtk * 0.40 * mult) - (effDef * 0.15)) * scaleFactor;
+      const isCrit = (moveType === 'ultimate') || (atkHero.spd - defHero.spd >= 18 && moveType === 'quick');
+      let dmg = Math.max(4, Math.round(raw * (isCrit ? 1.15 : 1.0)));
+      if (wasShielded) dmg = Math.max(2, Math.round(dmg * 0.35));
+      return { dmg, affLabel: atkAff.label, isCrit };
+    }
+
+    function beginDeterministicTurn(actor, moveType, now = performance.now()) {
+      const b = state.battle;
+      if (b.phase === 'finished' || b.phase === 'ko_cinematic') return;
+
+      const target = actor === 'player' ? 'enemy' : 'player';
+      const atkHero = actor === 'player' ? getCurrentPlayerActiveHero() : b.enemyHero;
+
+      if (actor === 'player') {
+        if (moveType === 'quick') {
+          state.player.stats.quickMoves += 1;
+          state.battle.quickStreak += 1;
+        } else {
+          state.battle.quickStreak = 0;
+        }
+      }
+
+      if (actor === 'player') {
+        if (b.mode === 'boss3d') {
+          const member = getActiveSquadMember();
+          member.shield = false;
+          if (moveType === 'ultimate') {
+            member.ult = 0; state.player.stats.ults += 1;
+            bEls.cutinHeroImg.src = getSpriteUrl(atkHero);
+            bEls.cutinAttackName.textContent = atkHero.ult;
+          }
+          const heal = moveType === 'shield' ? Math.round(16 + atkHero.level * 2) : 0;
+          const res = moveType === 'shield'
+            ? { dmg: 0, affLabel: 'Soins' }
+            : computeSingleTargetDamage(atkHero, b.enemyHero, moveType, b.enemy.shield, 1.0);
+
+          b.phase = 'executing_turn';
+          b.activeTurn = {
+            actor, target, moveType, startTime: now, impactTriggered: false, finished: false,
+            computedDamage: res.dmg, computedHeal: heal, wasShielded: b.enemy.shield, affLabel: res.affLabel
+          };
+        } else {
+          b.player.shield = false;
+          if (moveType === 'ultimate') {
+            b.player.ult = 0; state.player.stats.ults += 1;
+            bEls.cutinHeroImg.src = getSpriteUrl(atkHero);
+            bEls.cutinAttackName.textContent = atkHero.ult;
+          }
+          const heal = moveType === 'shield' ? Math.round(16 + atkHero.level * 2) : 0;
+          const res = moveType === 'shield'
+            ? { dmg: 0, affLabel: 'Soins' }
+            : computeSingleTargetDamage(atkHero, b.enemyHero, moveType, b.enemy.shield, 1.0);
+
+          b.phase = 'executing_turn';
+          b.activeTurn = {
+            actor, target, moveType, startTime: now, impactTriggered: false, finished: false,
+            computedDamage: res.dmg, computedHeal: heal, wasShielded: b.enemy.shield, affLabel: res.affLabel
+          };
+        }
+      } else {
+        b.enemy.shield = false;
+        if (moveType === 'ultimate') {
+          b.enemy.ult = 0;
+          bEls.cutinHeroImg.src = getSpriteUrl(atkHero);
+          bEls.cutinAttackName.textContent = atkHero.ult;
+        }
+
+        if (b.mode === 'boss3d') {
+          const aliveIndices = b.squad3.map((m, i) => (m.hp > 0 ? i : -1)).filter(i => i !== -1);
+          const primaryIdx = aliveIndices[Math.floor(Math.random() * aliveIndices.length)] ?? 0;
+          b.activeSquadIdx = primaryIdx;
+          Boss3DRenderer.triggerArmAttack(moveType, now);
+
+          const heal = moveType === 'shield' ? Math.round(24 + atkHero.level * 2.5) : 0;
+          const aoeResults = {};
+          if (moveType !== 'shield') {
+            aliveIndices.forEach(idx => {
+              const m = b.squad3[idx];
+              const factor = idx === primaryIdx ? 1.0 : 0.30;
+              aoeResults[idx] = computeSingleTargetDamage(atkHero, m.hero, moveType, m.shield, factor);
+            });
+          }
+
+          b.phase = 'executing_turn';
+          b.activeTurn = {
+            actor, target, moveType, startTime: now, impactTriggered: false, finished: false,
+            primaryTargetIdx: primaryIdx, aoeResults, computedHeal: heal, affLabel: 'Zone 100%/30%'
+          };
+        } else {
+          const heal = moveType === 'shield' ? Math.round(16 + atkHero.level * 2) : 0;
+          const res = moveType === 'shield'
+            ? { dmg: 0, affLabel: 'Soins' }
+            : computeSingleTargetDamage(atkHero, b.playerHero, moveType, b.player.shield, 1.0);
+
+          b.phase = 'executing_turn';
+          b.activeTurn = {
+            actor, target, moveType, startTime: now, impactTriggered: false, finished: false,
+            computedDamage: res.dmg, computedHeal: heal, wasShielded: b.player.shield, affLabel: res.affLabel
+          };
+        }
+      }
+
+      AudioFX.play(moveType === 'shield' ? 'shield' : 'launch');
+      bEls.combatMessage.textContent = `${atkHero.name} lance ${moveType === 'quick' ? 'Attaque Rapide' : moveType === 'special' ? atkHero.special : moveType === 'shield' ? 'Bouclier & Soin' : atkHero.ult} !`;
+      updateBattleHUD();
+      DeterministicRenderer.startLoop();
+    }
+
+    function executeExactImpactFrame(turn, now) {
+      const b = state.battle;
+      const atkHero = turn.actor === 'player' ? getCurrentPlayerActiveHero() : b.enemyHero;
+
+      if (turn.moveType === 'shield') {
+        if (turn.actor === 'player') {
+          if (b.mode === 'boss3d') {
+            const m = getActiveSquadMember();
+            m.shield = true; m.hp = Math.min(m.maxHp, m.hp + turn.computedHeal); m.ult = Math.min(100, m.ult + 20);
+          } else {
+            b.player.shield = true; b.player.hp = Math.min(b.player.maxHp, b.player.hp + turn.computedHeal); b.player.ult = Math.min(100, b.player.ult + 20);
+          }
+        } else {
+          b.enemy.shield = true; b.enemy.hp = Math.min(b.enemy.maxHp, b.enemy.hp + turn.computedHeal); b.enemy.ult = Math.min(100, b.enemy.ult + 20);
+        }
+        spawnBattlePopup(turn.actor, `+${turn.computedHeal} PV 🛡️`, 'text-emerald-300');
+        updateBattleHUD();
+        return;
+      }
+
+      if (turn.actor === 'player') {
+        b.enemy.hp = Math.max(0, b.enemy.hp - turn.computedDamage);
+        if (b.mode === 'boss3d') {
+          const m = getActiveSquadMember();
+          if (turn.moveType === 'quick') m.ult = Math.min(100, m.ult + 25);
+          else if (turn.moveType === 'special') m.ult = Math.min(100, m.ult + 35);
+        } else {
+          if (turn.moveType === 'quick') b.player.ult = Math.min(100, b.player.ult + 25);
+          else if (turn.moveType === 'special') b.player.ult = Math.min(100, b.player.ult + 35);
+        }
+
+        if (b.enemy.hp <= 0) {
+          bEls.ultimateCutin.classList.add('hidden'); bEls.enemyWaitBanner.classList.add('hidden');
+          b.phase = 'ko_cinematic'; b.activeTurn = null; b.koStartTime = now;
+          b.winnerSide = 'player'; b.loserSide = 'enemy';
+          b.koBannerShown = false; b.modalShown = false; b.shakeUntil = now + 450;
+          AudioFX.play('ko_boom');
+          spawnBattlePopup('enemy', `COUP FATAL ! -${turn.computedDamage}`, 'text-amber-300');
+          updateBattleHUD();
+          return;
+        }
+
+        AudioFX.play(turn.moveType === 'ultimate' ? 'hit_ultimate' : (turn.moveType === 'special' ? 'hit_special' : 'hit_quick'));
+        const affTag = turn.affLabel.includes('Favorable') ? ' ▲' : (turn.affLabel.includes('Défavorable') ? ' ▼' : '');
+        spawnBattlePopup('enemy', `-${turn.computedDamage}${affTag}`, turn.affLabel.includes('Favorable') ? 'text-emerald-300' : 'text-rose-400');
+        bEls.combatMessage.textContent = `${atkHero.name} inflige -${turn.computedDamage} PV (${turn.affLabel}) !`;
+        updateBattleHUD();
+        return;
+      }
+
+      if (turn.moveType === 'quick') b.enemy.ult = Math.min(100, b.enemy.ult + 25);
+      else if (turn.moveType === 'special') b.enemy.ult = Math.min(100, b.enemy.ult + 35);
+
+      if (b.mode === 'boss3d') {
+        const entries = Object.entries(turn.aoeResults || {});
+        entries.forEach(([idxStr, info]) => {
+          const idx = Number(idxStr);
+          const m = b.squad3[idx];
+          if (!m || m.hp <= 0) return;
+          m.hp = Math.max(0, m.hp - info.dmg);
+          m.shield = false;
+          const pctLabel = idx === turn.primaryTargetIdx ? '100%' : '30%';
+          spawnBattlePopup('player', `-${info.dmg} (${pctLabel})`, idx === turn.primaryTargetIdx ? 'text-rose-400' : 'text-amber-300', idx);
+        });
+
+        const allDead = b.squad3.every(m => m.hp <= 0);
+        if (allDead) {
+          bEls.ultimateCutin.classList.add('hidden'); bEls.enemyWaitBanner.classList.add('hidden');
+          b.phase = 'ko_cinematic'; b.activeTurn = null; b.koStartTime = now;
+          b.winnerSide = 'enemy'; b.loserSide = 'player';
+          b.koBannerShown = false; b.modalShown = false; b.shakeUntil = now + 450;
+          AudioFX.play('ko_boom');
+          bEls.combatMessage.textContent = `💥 Les 3 héros sont K.O. ! ${atkHero.name} remporte le combat !`;
+          updateBattleHUD();
+          return;
+        }
+
+        AudioFX.play(turn.moveType === 'ultimate' ? 'hit_ultimate' : 'hit_special');
+        b.shakeUntil = now + 260;
+        const mainName = b.squad3[turn.primaryTargetIdx]?.hero.name || 'Héros';
+        bEls.combatMessage.textContent = `${atkHero.name} frappe ${mainName} (100%) et l'escouade (30%) !`;
+        updateBattleHUD();
+      } else {
+        b.player.hp = Math.max(0, b.player.hp - turn.computedDamage);
+        if (b.player.hp <= 0) {
+          bEls.ultimateCutin.classList.add('hidden'); bEls.enemyWaitBanner.classList.add('hidden');
+          b.phase = 'ko_cinematic'; b.activeTurn = null; b.koStartTime = now;
+          b.winnerSide = 'enemy'; b.loserSide = 'player';
+          b.koBannerShown = false; b.modalShown = false; b.shakeUntil = now + 450;
+          AudioFX.play('ko_boom');
+          spawnBattlePopup('player', `K.O. ! -${turn.computedDamage}`, 'text-rose-500');
+          updateBattleHUD();
+          return;
+        }
+        AudioFX.play(turn.moveType === 'ultimate' ? 'hit_ultimate' : 'hit_quick');
+        spawnBattlePopup('player', `-${turn.computedDamage}`, 'text-rose-400');
+        bEls.combatMessage.textContent = `${atkHero.name} inflige -${turn.computedDamage} PV !`;
+        updateBattleHUD();
+      }
+    }
+
+    function finishCurrentTurn(turn, now) {
+      const b = state.battle;
+      turn.finished = true;
+      b.activeTurn = null;
+
+      if (turn.actor === 'player') {
+        const atkHero = getCurrentPlayerActiveHero();
+        if (turn.moveType === 'quick') {
+          const chance = getCurrentQuickRepeatChance(atkHero);
+          if (Math.random() < chance) {
+            b.phase = 'player_ready';
+            bEls.combatMessage.textContent = `⚡ Réflexe ! ${atkHero.name} peut réattaquer avant la suite !`;
+            updateBattleHUD();
+            return;
+          }
+        }
+
+        if (b.mode === 'boss3d') {
+          if (!b.squadTurnOrder.includes(b.activeSquadIdx)) b.squadTurnOrder.push(b.activeSquadIdx);
+          const nextAliveIdx = b.squad3.findIndex((m, idx) => m.hp > 0 && !b.squadTurnOrder.includes(idx));
+          if (nextAliveIdx !== -1) {
+            b.activeSquadIdx = nextAliveIdx;
+            b.quickStreak = 0;
+            b.phase = 'player_ready';
+            bEls.combatMessage.textContent = `À ${b.squad3[nextAliveIdx].hero.name} d'attaquer !`;
+            updateBattleHUD();
+            return;
+          }
+          b.squadTurnOrder = [];
+        }
+
+        b.phase = 'enemy_wait';
+        b.waitStartTime = now;
+        bEls.enemyWaitBanner.classList.remove('hidden');
+        bEls.enemyWaitProgress.style.width = '0%';
+        bEls.combatMessage.textContent = `${b.enemyHero.name} prépare sa riposte...`;
+        updateBattleHUD();
+      } else {
+        b.quickStreak = 0;
+        if (b.mode === 'boss3d') {
+          const firstAlive = b.squad3.findIndex(m => m.hp > 0);
+          b.activeSquadIdx = firstAlive !== -1 ? firstAlive : 0;
+          b.squadTurnOrder = [];
+        }
+        b.phase = 'player_ready';
+        bEls.combatMessage.textContent = b.mode === 'boss3d'
+          ? `Nouveau cycle ! À ${getCurrentPlayerActiveHero().name} d'attaquer !`
+          : `À toi d'attaquer ! (Chance de réattaque réinitialisée)`;
+        updateBattleHUD();
+      }
+    }
+
+    function launchEnemyTurn(now) {
+      const b = state.battle;
+      if (b.phase !== 'enemy_wait') return;
+      let move = 'quick';
+      if (b.enemy.ult >= 100) move = 'ultimate';
+      else if (b.enemy.hp < b.enemy.maxHp * 0.35 && !b.enemy.shield) move = 'shield';
+      else if (b.enemy.ult >= 25 && b.enemy.ult < 100) move = 'special';
+      beginDeterministicTurn('enemy', move, now);
+    }
+
+    function concludeBattleModal(playerWon) {
+      state.battle.phase = 'finished'; updateBattleHUD();
+      const modal = document.getElementById('modal-result');
+      const icon = document.getElementById('result-icon');
+      const title = document.getElementById('result-title');
+      const desc = document.getElementById('result-desc');
+      const rewBox = document.getElementById('result-rewards');
+
+      if (playerWon) {
+        AudioFX.play('victory');
+        state.player.stats.wins += 1;
+        let g = 60, iso = 15, orbs = 30, xp = 25;
+        const enc = state.encounters.find(c => c.id === state.currentEncounterId);
+        if (enc) {
+          if (!state.player.completedEncounters.includes(enc.id)) state.player.completedEncounters.push(enc.id);
+          g = enc.rewards.gold; iso = enc.rewards.iso; orbs = enc.rewards.orbs; xp = enc.rewards.xp;
+        }
+        state.player.gold += g; state.player.iso += iso; state.player.orbs += orbs;
+        grantCmdXp(xp); savePlayer();
+        icon.textContent = '🏆'; title.textContent = 'VICTOIRE !';
+        desc.textContent = `Victoire contre ${state.battle.enemyHero.name} !`;
+        rewBox.textContent = `+${g} Pièces • +${iso} Iso-8 • +${orbs} Orbes • +${xp} XP`;
+      } else {
+        savePlayer();
+        icon.textContent = '💥'; title.textContent = 'DÉFAITE...';
+        desc.textContent = `${state.battle.enemyHero.name} a remporté ce combat.`;
+        rewBox.textContent = 'Améliorez votre escouade ou testez une autre affinité !';
+      }
+      modal.classList.remove('hidden');
+    }
+
+    /**
+     * =========================================================================
+     * 11. RENDU DES ONGLETS, FICHES ENNEMIS/BOSS, DUEL LIBRE & DÉFIS PALIERS
+     * =========================================================================
+     */
+    function showToast(msg) {
+      const box = document.getElementById('toast-box');
+      document.getElementById('toast-text').textContent = msg;
+      box.classList.remove('opacity-0', '-translate-y-2'); box.classList.add('opacity-100', 'translate-y-0');
+      setTimeout(() => { box.classList.add('opacity-0', '-translate-y-2'); box.classList.remove('opacity-100', 'translate-y-0'); }, 2200);
+    }
+
+    function updateHeaderHUD() {
+      const p = state.player;
+      document.getElementById('hud-cmd-level').textContent = p.cmdLevel;
+      const req = p.cmdLevel * 100;
+      document.getElementById('hud-cmd-xp-text').textContent = `${p.cmdXp}/${req} XP`;
+      document.getElementById('hud-cmd-xp-bar').style.width = `${Math.min(100, (p.cmdXp / req) * 100)}%`;
+      document.getElementById('hud-gold').textContent = p.gold;
+      document.getElementById('hud-iso').textContent = p.iso;
+      document.getElementById('hud-orbs').textContent = p.orbs;
+    }
+
+    function switchTab(tabName) {
+      AudioFX.play('tap');
+      state.activeTab = tabName;
+      ['story', 'heroes', 'summon', 'quests'].forEach(t => {
+        document.getElementById(`tab-${t}`).classList.toggle('hidden', t !== tabName);
+      });
+      document.querySelectorAll('.tab-nav-btn').forEach(btn => {
+        const active = btn.dataset.tab === tabName;
+        btn.className = `tab-nav-btn relative flex flex-col items-center py-1.5 rounded-xl ${active ? 'text-sky-400 bg-sky-500/10' : 'text-slate-400'}`;
+      });
+      if (tabName === 'story') renderStoryTab();
+      if (tabName === 'heroes') renderHeroesTab();
+      if (tabName === 'quests') renderQuestsTab();
+    }
+
+    function renderStoryTab() {
+      const champ = getScaledHero(state.player.championId);
+      document.getElementById('story-champion-img').src = getSpriteUrl(champ);
+      document.getElementById('story-champion-name').textContent = `${champ.name} • Niv.${champ.level} (${champ.element})`;
+      document.getElementById('story-champion-stats').textContent = `${champ.hp} PV • ATQ ${champ.atk} • VIT ${champ.spd}`;
+      document.getElementById('story-progress-badge').textContent = `${state.player.completedEncounters.length} / ${state.encounters.length} Combats`;
+
+      const container = document.getElementById('chapters-container');
+      container.innerHTML = state.encounters.map((enc, idx) => {
+        const done = state.player.completedEncounters.includes(enc.id);
+        const unlocked = idx === 0 || state.player.completedEncounters.includes(state.encounters[idx - 1].id);
+
+        if (enc.isBoss3D) {
+          const boss = getScaledBoss3D(enc.bossId, enc.enemyLvl);
+          return `
+            <div class="rounded-2xl p-2.5 border flex items-center justify-between gap-2.5 ${unlocked ? 'bg-gradient-to-r from-[#1c1433] to-[#111727] border-purple-500/50' : 'bg-slate-950/60 border-slate-900 opacity-50'}">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <button type="button" onclick="openBoss3DModal('${boss.id}', ${boss.level})" class="w-12 h-12 rounded-xl bg-slate-950 border-2 border-purple-400/60 flex items-center justify-center shrink-0 font-display font-black text-xs text-purple-300" title="Voir la fiche du Super Boss 3D">
+                  3D
+                </button>
+                <div class="min-w-0">
+                  <div class="flex items-center gap-1.5 flex-wrap">
+                    <span class="text-[9px] font-display font-bold px-1.5 py-0.5 rounded bg-purple-500/30 text-purple-200 border border-purple-400/40">${enc.label} • N.${boss.level}</span>
+                    <button type="button" onclick="openBoss3DModal('${boss.id}', ${boss.level})" class="text-[10px] font-bold text-amber-300 underline truncate">
+                      ${boss.name} (PV ${boss.hp})
+                    </button>
+                  </div>
+                  <h3 class="font-display font-bold text-xs text-white truncate mt-0.5">${enc.title}</h3>
+                  <div class="text-[10px] text-amber-300 font-semibold mt-0.5 truncate">
+                    +${enc.rewards.gold} Pièces • +${enc.rewards.iso} Iso-8 • +${enc.rewards.orbs} Orbes
+                  </div>
+                </div>
+              </div>
+              ${unlocked
+                ? `<button onclick="openSquad3Picker('${enc.id}')" class="shrink-0 px-2.5 py-2 rounded-xl font-display font-bold text-[11px] active:scale-95 transition ${done ? 'bg-slate-800 text-emerald-300 border border-emerald-500/40' : 'bg-gradient-to-r from-purple-600 to-fuchsia-600 text-white'}">${done ? 'Rejouer 3D' : 'Escouade 3'}</button>`
+                : `<span class="text-[10px] font-bold text-slate-500 shrink-0">🔒</span>`
+              }
+            </div>
+          `;
+        }
+
+        const enemy = getScaledHero(enc.enemyId, enc.enemyLvl);
+        const aff = getAffinityModifier(champ.element, enemy.element);
+        const affBadge = aff.mult > 1
+          ? `<span class="px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 text-[9px] font-bold">▲ +25%</span>`
+          : (aff.mult < 1
+            ? `<span class="px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 text-[9px] font-bold">▼ -20%</span>`
+            : `<span class="px-1.5 py-0.5 rounded bg-slate-800 text-slate-400 text-[9px] font-bold">${enemy.element}</span>`);
+
+        return `
+          <div class="rounded-2xl p-2.5 border flex items-center justify-between gap-2.5 ${unlocked ? 'bg-[#111727] border-slate-800' : 'bg-slate-950/60 border-slate-900 opacity-50'}">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <button type="button" onclick="openEnemyModal('${enemy.id}', ${enemy.level})" class="w-11 h-11 rounded-xl bg-slate-950 border border-rose-500/30 p-0.5 shrink-0 overflow-hidden" title="Voir la fiche de l'adversaire">
+                <img src="${getSpriteUrl(enemy)}" alt="${enemy.name}" class="w-full h-full object-contain" />
+              </button>
+              <div class="min-w-0">
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <span class="text-[10px] font-display font-bold px-1.5 py-0.5 rounded bg-sky-500/20 text-sky-300">${enc.label}</span>
+                  <button type="button" onclick="openEnemyModal('${enemy.id}', ${enemy.level})" class="text-[10px] font-bold text-rose-300 underline truncate">
+                    ${enemy.name} N.${enemy.level}
+                  </button>
+                  ${affBadge}
+                </div>
+                <h3 class="font-display font-bold text-xs text-white truncate mt-0.5">${enc.title}</h3>
+                <div class="text-[10px] text-amber-300 font-semibold mt-0.5 truncate">
+                  +${enc.rewards.gold} Pièces • +${enc.rewards.iso} Iso-8 • +${enc.rewards.orbs} Orbes
+                </div>
+              </div>
+            </div>
+            ${unlocked
+              ? `<button onclick="startEncounter('${enc.id}')" class="shrink-0 px-3 py-2 rounded-xl font-display font-bold text-xs active:scale-95 transition ${done ? 'bg-slate-800 text-emerald-300 border border-emerald-500/40' : 'bg-gradient-to-r from-sky-500 to-indigo-600 text-white'}">${done ? 'Rejouer' : 'Combat'}</button>`
+              : `<span class="text-[10px] font-bold text-slate-500 shrink-0">🔒</span>`
+            }
+          </div>
+        `;
+      }).join('');
+    }
+
+    let dialQueue = [], dialDoneCb = null;
+
+    window.startEncounter = function(encounterId) {
+      AudioFX.play('tap');
+      const enc = state.encounters.find(c => c.id === encounterId);
+      if (!enc || enc.isBoss3D) return;
+      const champ = getScaledHero(state.player.championId);
+      const enemy = getScaledHero(enc.enemyId, enc.enemyLvl);
+      dialQueue = enc.intro.map(line => ({
+        speaker: champ.name, avatar: getSpriteUrl(champ), tag: `${enc.label} • ${enc.title}`, text: line
+      }));
+      dialDoneCb = () => launchDuel(champ, enemy, enc);
+      document.getElementById('dialogue-modal').classList.remove('hidden');
+      stepDialogue();
+    };
+
+    function stepDialogue() {
+      if (dialQueue.length === 0) {
+        document.getElementById('dialogue-modal').classList.add('hidden');
+        if (dialDoneCb) dialDoneCb();
+        return;
+      }
+      const item = dialQueue.shift();
+      document.getElementById('dialogue-avatar').src = item.avatar;
+      document.getElementById('dialogue-tag').textContent = item.tag;
+      document.getElementById('dialogue-speaker').textContent = item.speaker.toUpperCase();
+      document.getElementById('dialogue-body').textContent = item.text;
+    }
+
+    window.openSquad3Picker = function(encounterIdOrQuickBossId) {
+      AudioFX.play('tap');
+      const enc = state.encounters.find(c => c.id === encounterIdOrQuickBossId);
+      if (enc && enc.isBoss3D) {
+        state.pendingBossEncounter = enc;
+      } else {
+        const boss = SUPER_BOSSES_3D.find(b => b.id === encounterIdOrQuickBossId) || SUPER_BOSSES_3D[0];
+        state.pendingBossEncounter = {
+          id: null, label: 'TEST 3D', title: `TEST 3D : ${boss.name}`,
+          isBoss3D: true, bossId: boss.id, enemyLvl: boss.baseLevel,
+          rewards: { gold: 120, iso: 35, orbs: 60, xp: 45 }
+        };
+      }
+
+      const unlockedIds = Object.keys(state.player.unlocked).filter(id => state.heroes.some(h => h.id === id));
+      state.selectedSquad3Ids = [
+        state.player.championId,
+        ...unlockedIds.filter(id => id !== state.player.championId).slice(0, 2)
+      ];
+      const bossObj = getScaledBoss3D(state.pendingBossEncounter.bossId, state.pendingBossEncounter.enemyLvl);
+      document.getElementById('squad3-boss-title').textContent = `${bossObj.name} N.${bossObj.level} (PV ${bossObj.hp} • ATQ ${bossObj.atk})`;
+      renderSquad3Picker();
+      document.getElementById('squad3-modal').classList.remove('hidden');
+    };
+
+    function renderSquad3Picker() {
+      const unlockedHeroes = state.heroes.filter(h => Boolean(state.player.unlocked[h.id]));
+      const grid = document.getElementById('squad3-picker-grid');
+      document.getElementById('squad3-count-label').textContent = `${state.selectedSquad3Ids.length} / 3`;
+      document.getElementById('btn-launch-squad3-battle').disabled = state.selectedSquad3Ids.length !== 3;
+
+      grid.innerHTML = unlockedHeroes.map(h => {
+        const pickedIdx = state.selectedSquad3Ids.indexOf(h.id);
+        const isPicked = pickedIdx !== -1;
+        return `
+          <button type="button" onclick="toggleSquad3Hero('${h.id}')" class="relative rounded-xl border-2 p-1.5 bg-slate-950 flex flex-col items-center text-center transition ${isPicked ? 'border-amber-400 ring-2 ring-amber-400/40' : 'border-slate-800 opacity-75'}">
+            ${isPicked ? `<span class="absolute top-1 left-1 px-1.5 py-0.5 rounded bg-amber-400 text-[8px] font-black text-slate-950">#${pickedIdx + 1}</span>` : ''}
+            <img src="${getSpriteUrl(h)}" alt="${h.name}" class="w-12 h-12 object-contain" />
+            <div class="font-display font-bold text-[10px] text-white truncate w-full mt-0.5">${h.name}</div>
+          </button>
+        `;
+      }).join('');
+    }
+
+    window.toggleSquad3Hero = function(heroId) {
+      const idx = state.selectedSquad3Ids.indexOf(heroId);
+      if (idx !== -1) state.selectedSquad3Ids.splice(idx, 1);
+      else if (state.selectedSquad3Ids.length < 3) state.selectedSquad3Ids.push(heroId);
+      else state.selectedSquad3Ids[2] = heroId;
+      renderSquad3Picker();
+    };
+
+    document.getElementById('btn-close-squad3-modal').addEventListener('click', () => {
+      document.getElementById('squad3-modal').classList.add('hidden');
+    });
+
+    document.getElementById('btn-launch-squad3-battle').addEventListener('click', () => {
+      if (state.selectedSquad3Ids.length !== 3 || !state.pendingBossEncounter) return;
+      const enc = state.pendingBossEncounter;
+      const squad = state.selectedSquad3Ids.map(id => getScaledHero(id));
+      const boss = getScaledBoss3D(enc.bossId, enc.enemyLvl);
+      document.getElementById('squad3-modal').classList.add('hidden');
+      launchBoss3DBattle(squad, boss, enc);
+    });
+
+    function renderHeroesTab() {
+      const elFilter = document.getElementById('filter-element').value;
+      const unlockedCount = Object.keys(state.player.unlocked).filter(id => state.heroes.some(h => h.id === id)).length;
+      document.getElementById('roster-unlocked-count').textContent = `${unlockedCount} / ${state.heroes.length}`;
+
+      const list = state.heroes.filter(h => elFilter === 'ALL' || h.element === elFilter);
+      const grid = document.getElementById('heroes-grid');
+
+      grid.innerHTML = list.map(h => {
+        const isUnlocked = Boolean(state.player.unlocked[h.id]);
+        const lvl = state.player.unlocked[h.id] || 1;
+        const isChamp = state.player.championId === h.id;
+        return `
+          <button onclick="openHeroModal('${h.id}')" class="relative rounded-2xl border-2 rarity-${h.rarity} p-1.5 bg-[#111727] flex flex-col items-center text-center active:scale-95 transition ${isUnlocked ? '' : 'opacity-45 grayscale'}">
+            ${isChamp ? `<span class="absolute top-1 left-1 z-10 px-1.5 py-0.5 rounded bg-amber-400 text-[8px] font-black text-slate-950">CHAMPION</span>` : ''}
+            <div class="w-full aspect-square rounded-xl bg-slate-950/90 overflow-hidden flex items-center justify-center p-0.5 mb-1">
+              <img src="${getSpriteUrl(h)}" alt="${h.name}" class="w-full h-full object-contain" />
+            </div>
+            <div class="font-display font-bold text-[10px] sm:text-xs text-white truncate w-full">${h.name}</div>
+            <div class="text-[9px] text-slate-400 truncate w-full">${isUnlocked ? `Niv.${lvl} • ${h.element}` : 'Verrouillé'}</div>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function fillDetailModal(entity, isOwnedHero, subtitleExtra = '') {
+      const affRule = ELEMENT_AFFINITY[entity.element] || { strong: [], weak: [] };
+      const btnZoom = document.getElementById('btn-hm-zoom-img');
+      btnZoom.className = `relative group w-20 h-20 rounded-2xl bg-slate-950 border-2 rarity-${entity.rarity} p-1 shrink-0 overflow-hidden`;
+      document.getElementById('hm-img').src = getSpriteUrl(entity);
+
+      document.getElementById('hm-rarity').textContent = entity.isBoss3D ? `SUPER BOSS 3D • ${entity.rarity}` : entity.rarity;
+      document.getElementById('hm-name').textContent = entity.name.toUpperCase();
+      document.getElementById('hm-lvl-info').textContent = `Niveau ${entity.level} • ${entity.element}${subtitleExtra}`;
+      document.getElementById('hm-hp').textContent = entity.hp;
+      document.getElementById('hm-atk').textContent = entity.atk;
+      document.getElementById('hm-def').textContent = entity.def;
+      document.getElementById('hm-spd').textContent = entity.spd;
+
+      document.getElementById('hm-strong-against').textContent = affRule.strong.join(' • ');
+      document.getElementById('hm-weak-against').textContent = affRule.weak.join(' • ');
+      document.getElementById('hm-special').textContent = entity.special;
+      document.getElementById('hm-ult').textContent = entity.ult;
+
+      const upBtn = document.getElementById('btn-hm-upgrade');
+      const champBtn = document.getElementById('btn-hm-set-champion');
+
+      if (isOwnedHero) {
+        const gCost = entity.level * 100;
+        const isoCost = entity.level * 20;
+        upBtn.disabled = false; upBtn.classList.remove('opacity-40');
+        upBtn.textContent = `⬆️ Améliorer Niv.${entity.level + 1} (${gCost} Pièces • ${isoCost} Iso-8)`;
+        champBtn.disabled = false; champBtn.classList.remove('opacity-40');
+        champBtn.textContent = state.player.championId === entity.id ? '⭐ Champion Actif' : '⭐ Définir comme Champion';
+      } else {
+        upBtn.disabled = true; upBtn.classList.add('opacity-40');
+        upBtn.textContent = entity.isBoss3D ? 'Adversaire Super Boss 3D' : 'Fiche Adversaire';
+        champBtn.disabled = true; champBtn.classList.add('opacity-40');
+        champBtn.textContent = 'Non disponible comme Champion';
+      }
+
+      document.getElementById('hero-modal').classList.remove('hidden');
+    }
+
+    window.openHeroModal = function(heroId) {
+      AudioFX.play('tap');
+      const isUnlocked = Boolean(state.player.unlocked[heroId]);
+      state.inspectedEntity = { kind: 'hero', id: heroId, overrideLevel: isUnlocked ? null : 1 };
+      fillDetailModal(getScaledHero(heroId, isUnlocked ? null : 1), isUnlocked);
+    };
+
+    window.openEnemyModal = function(heroId, enemyLevel) {
+      AudioFX.play('tap');
+      state.inspectedEntity = { kind: 'enemy', id: heroId, overrideLevel: enemyLevel };
+      fillDetailModal(getScaledHero(heroId, enemyLevel), false, ' • Adversaire');
+    };
+
+    window.openBoss3DModal = function(bossId, bossLevel) {
+      AudioFX.play('tap');
+      state.inspectedEntity = { kind: 'boss3d', id: bossId, overrideLevel: bossLevel };
+      fillDetailModal(getScaledBoss3D(bossId, bossLevel), false, ' • Boss 3D');
+    };
+
+    window.openImageZoom = function(imgSrc, title, subtitle = 'APERÇU HÉROS') {
+      AudioFX.play('tap');
+      document.getElementById('zoom-img').src = imgSrc;
+      document.getElementById('zoom-title').textContent = title.toUpperCase();
+      document.getElementById('zoom-subtitle').textContent = subtitle;
+      document.getElementById('image-zoom-modal').classList.remove('hidden');
+    };
+
+    window.closeImageZoom = function() {
+      document.getElementById('image-zoom-modal').classList.add('hidden');
+    };
+
+    function rollHeroFromPortal() {
+      const r = Math.random() * 100;
+      let rarity = 'Commun';
+      if (r < 10) rarity = 'Legendaire';
+      else if (r < 30) rarity = 'Epique';
+      else if (r < 62) rarity = 'Rare';
+      const pool = state.heroes.filter(h => h.rarity === rarity);
+      const list = pool.length ? pool : state.heroes;
+      return list[Math.floor(Math.random() * list.length)];
+    }
+
+    function runSummon(count, orbCost) {
+      if (state.player.orbs < orbCost) { showToast('Pas assez d’Orbes !'); return; }
+      AudioFX.play('victory');
+      state.player.orbs -= orbCost;
+      state.player.stats.summons += count;
+      grantCmdXp(count * 15);
+
+      const pulledCards = [];
+      for (let i = 0; i < count; i++) {
+        const h = rollHeroFromPortal();
+        const owned = Boolean(state.player.unlocked[h.id]);
+        if (owned) {
+          state.player.unlocked[h.id] += 1;
+          pulledCards.push({ hero: h, tag: `Doublon → Niv.${state.player.unlocked[h.id]}` });
+        } else {
+          state.player.unlocked[h.id] = 1;
+          pulledCards.push({ hero: h, tag: 'NOUVEAU !' });
+        }
+      }
+
+      savePlayer();
+      const box = document.getElementById('summon-results-box');
+      const grid = document.getElementById('summon-results-grid');
+      box.classList.remove('hidden');
+      grid.innerHTML = pulledCards.map((item, idx) => {
+        const spriteUrl = getSpriteUrl(item.hero);
+        return `
+          <div style="animation-delay:${idx * 130}ms" onclick="openImageZoom('${spriteUrl}', '${item.hero.name.replace(/'/g, "\\'")}', '${item.hero.rarity} • ${item.hero.element}')" class="cursor-pointer summon-spectacular summon-shimmer relative overflow-hidden rounded-2xl border-2 rarity-${item.hero.rarity} bg-slate-950 p-1.5 flex flex-col items-center text-center active:scale-95 transition">
+            <img src="${spriteUrl}" alt="${item.hero.name}" class="w-16 h-16 object-contain" />
+            <div class="font-display font-bold text-[10px] text-white truncate w-full mt-1">${item.hero.name}</div>
+            <div class="text-[9px] font-bold text-amber-300 truncate w-full">${item.tag}</div>
+            <div class="text-[8px] text-cyan-300 mt-0.5">🔍 Agrandir</div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function getQuestCurrent(q) { return state.player.stats[q.key] || 0; }
+    function getQuestTargetForPlayer(q) {
+      const tierIdx = state.player.questTierIndex[q.id] || 0;
+      return q.tiers[Math.min(tierIdx, q.tiers.length - 1)];
+    }
+    function getQuestRewardForPlayer(q) {
+      const tierIdx = state.player.questTierIndex[q.id] || 0;
+      const mult = 1 + tierIdx * 0.55;
+      return {
+        orbs: Math.round(q.rewardBase.orbs * mult),
+        gold: Math.round(q.rewardBase.gold * mult),
+        iso: Math.round(q.rewardBase.iso * mult)
+      };
+    }
+
+    function updateQuestDot() {
+      const ready = QUEST_TIERS.some(q => getQuestCurrent(q) >= getQuestTargetForPlayer(q));
+      document.getElementById('quest-dot').classList.toggle('hidden', !ready);
+    }
+
+    function renderQuestsTab() {
+      const container = document.getElementById('quests-container');
+      container.innerHTML = QUEST_TIERS.map(q => {
+        const tierIdx = state.player.questTierIndex[q.id] || 0;
+        const target = getQuestTargetForPlayer(q);
+        const done = getQuestCurrent(q) >= target;
+        const pct = Math.min(100, Math.round((getQuestCurrent(q) / target) * 100));
+        const rew = getQuestRewardForPlayer(q);
+        const allTiersDone = tierIdx >= q.tiers.length;
+
+        return `
+          <div class="rounded-2xl bg-[#111727] border border-slate-800 p-3 flex items-center justify-between gap-3">
+            <div class="min-w-0 flex-1">
+              <div class="flex items-center justify-between gap-2">
+                <h4 class="font-display font-bold text-xs text-white truncate">${q.title} <span class="text-[10px] text-amber-300">(Palier ${tierIdx + 1}/${q.tiers.length})</span></h4>
+                <span class="text-[10px] font-bold text-sky-300 shrink-0">${getQuestCurrent(q)}/${target}</span>
+              </div>
+              <p class="text-[11px] text-slate-400 mt-0.5">${q.desc}</p>
+              <div class="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden mt-2">
+                <div class="h-full bg-gradient-to-r from-sky-400 to-emerald-400" style="width:${pct}%"></div>
+              </div>
+              <div class="text-[10px] font-bold text-amber-300 mt-1">
+                +${rew.orbs} Orbes • +${rew.gold} Pièces • +${rew.iso} Iso-8
+              </div>
+            </div>
+            ${allTiersDone
+              ? `<span class="text-[10px] font-bold text-emerald-400 shrink-0">MAX</span>`
+              : done
+                ? `<button onclick="claimQuestTier('${q.id}')" class="shrink-0 px-3 py-2 rounded-xl bg-emerald-500 text-slate-950 font-display font-bold text-[11px] active:scale-95">Réclamer</button>`
+                : `<span class="text-[10px] font-semibold text-slate-500 shrink-0">En cours</span>`
+            }
+          </div>
+        `;
+      }).join('');
+    }
+
+    window.claimQuestTier = function(questId) {
+      const q = QUEST_TIERS.find(item => item.id === questId);
+      if (!q) return;
+      const target = getQuestTargetForPlayer(q);
+      if (getQuestCurrent(q) < target) return;
+
+      const rew = getQuestRewardForPlayer(q);
+      AudioFX.play('victory');
+      state.player.orbs += rew.orbs; state.player.gold += rew.gold; state.player.iso += rew.iso;
+      state.player.questTierIndex[questId] = (state.player.questTierIndex[questId] || 0) + 1;
+      grantCmdXp(35); savePlayer(); renderQuestsTab();
+      showToast(`Palier validé ! +${rew.orbs} Orbes`);
+    };
+
+    /**
+     * =========================================================================
+     * 12. ÉVÉNEMENTS & INITIALISATION AVEC INDEXEDDB
+     * =========================================================================
+     */
+    document.querySelectorAll('.tab-nav-btn').forEach(btn => btn.addEventListener('click', () => switchTab(btn.dataset.tab)));
+    document.getElementById('filter-element').addEventListener('change', renderHeroesTab);
+    document.getElementById('btn-switch-champion').addEventListener('click', () => switchTab('heroes'));
+
+    document.getElementById('btn-open-free-duel-modal').addEventListener('click', () => {
+      AudioFX.play('tap');
+      const sel = document.getElementById('free-duel-enemy-select');
+      sel.innerHTML = state.heroes.map(h => `<option value="${h.id}">${h.name} (${h.element} • ${h.rarity})</option>`).join('');
+
+      const bossBox = document.getElementById('free-duel-boss3d-buttons');
+      bossBox.innerHTML = SUPER_BOSSES_3D.map(b => `
+        <button type="button" onclick="startQuickBoss3DTest('${b.id}')" class="w-full py-2 px-3 rounded-xl bg-purple-950/70 hover:bg-purple-900/70 border border-purple-400/40 text-left flex items-center justify-between text-xs font-bold text-purple-100 active:scale-95">
+          <span>👾 3D : ${b.name} (N.${b.baseLevel} • ${b.element})</span>
+          <span class="text-[10px] text-amber-300">Tester 3v1 →</span>
+        </button>
+      `).join('');
+
+      document.getElementById('free-duel-modal').classList.remove('hidden');
+    });
+
+    window.startQuickBoss3DTest = function(bossId) {
+      document.getElementById('free-duel-modal').classList.add('hidden');
+      openSquad3Picker(bossId);
+    };
+
+    document.getElementById('btn-close-free-duel').addEventListener('click', () => {
+      document.getElementById('free-duel-modal').classList.add('hidden');
+    });
+    document.getElementById('btn-start-chosen-duel').addEventListener('click', () => {
+      const enemyId = document.getElementById('free-duel-enemy-select').value;
+      document.getElementById('free-duel-modal').classList.add('hidden');
+      const champ = getScaledHero(state.player.championId);
+      const enemy = getScaledHero(enemyId, Math.max(1, champ.level));
+      launchDuel(champ, enemy, null);
+    });
+    document.getElementById('btn-start-random-duel').addEventListener('click', () => {
+      document.getElementById('free-duel-modal').classList.add('hidden');
+      const champ = getScaledHero(state.player.championId);
+      const others = state.heroes.filter(h => h.id !== champ.id);
+      const randBase = others[Math.floor(Math.random() * others.length)];
+      const enemy = getScaledHero(randBase.id, Math.max(1, champ.level));
+      launchDuel(champ, enemy, null);
+    });
+
+    document.getElementById('btn-open-reset-modal').addEventListener('click', () => {
+      AudioFX.play('tap'); document.getElementById('reset-modal').classList.remove('hidden');
+    });
+    document.getElementById('btn-cancel-reset').addEventListener('click', () => {
+      document.getElementById('reset-modal').classList.add('hidden');
+    });
+    document.getElementById('btn-confirm-reset').addEventListener('click', performFullReset);
+
+    document.getElementById('btn-hm-zoom-img').addEventListener('click', () => {
+      const info = state.inspectedEntity;
+      if (!info) return;
+      const ent = info.kind === 'boss3d'
+        ? getScaledBoss3D(info.id, info.overrideLevel)
+        : getScaledHero(info.id, info.overrideLevel);
+      openImageZoom(getSpriteUrl(ent), ent.name, `${ent.rarity} • ${ent.element} • Niv.${ent.level}`);
+    });
+
+    document.getElementById('btn-open-sheets-modal').addEventListener('click', () => {
+      AudioFX.play('tap'); renderSheetsModal(); document.getElementById('sheets-modal').classList.remove('hidden');
+    });
+    document.getElementById('btn-close-sheets-modal').addEventListener('click', () => {
+      document.getElementById('sheets-modal').classList.add('hidden');
+    });
+    document.getElementById('input-multi-sheets').addEventListener('change', (e) => {
+      importFilesIntoSheets(e.target.files, 0);
+      e.target.value = '';
+    });
+    document.getElementById('btn-reset-sheets-config').addEventListener('click', () => {
+      state.sheetCounts = [15, 15, 15, 10];
+      refreshRosterAndMeta(); savePlayer(); renderSheetsModal(); renderHeroesTab(); renderStoryTab();
+      showToast('Configuration réinitialisée (55 héros)');
+    });
+
+    document.getElementById('btn-close-hero-modal').addEventListener('click', () => document.getElementById('hero-modal').classList.add('hidden'));
+
+    document.getElementById('btn-hm-upgrade').addEventListener('click', () => {
+      const info = state.inspectedEntity;
+      if (!info || info.kind !== 'hero') return;
+      const id = info.id; const lvl = state.player.unlocked[id];
+      if (!lvl) return;
+      const gCost = lvl * 100; const isoCost = lvl * 20;
+      if (state.player.gold < gCost || state.player.iso < isoCost) { showToast('Pièces ou Iso-8 insuffisants !'); return; }
+      AudioFX.play('shield');
+      state.player.gold -= gCost; state.player.iso -= isoCost;
+      state.player.unlocked[id] = lvl + 1; state.player.stats.upgrades += 1;
+      grantCmdXp(20); savePlayer(); openHeroModal(id); renderHeroesTab(); renderStoryTab();
+      showToast(`Niveau ${lvl + 1} atteint !`);
+    });
+
+    document.getElementById('btn-hm-set-champion').addEventListener('click', () => {
+      const info = state.inspectedEntity;
+      if (!info || info.kind !== 'hero') return;
+      const id = info.id;
+      if (!state.player.unlocked[id]) return;
+      AudioFX.play('tap'); state.player.championId = id; savePlayer();
+      openHeroModal(id); renderHeroesTab(); renderStoryTab();
+      showToast('Champion mis à jour !');
+    });
+
+    document.getElementById('btn-summon-1').addEventListener('click', () => runSummon(1, 100));
+    document.getElementById('btn-summon-5').addEventListener('click', () => runSummon(5, 450));
+
+    document.getElementById('btn-claim-supply').addEventListener('click', () => {
+      if (state.player.bonusClaimed) { showToast('Pack Bonus déjà récupéré !'); return; }
+      AudioFX.play('victory'); state.player.bonusClaimed = true;
+      state.player.gold += 250; state.player.iso += 75; state.player.orbs += 150;
+      savePlayer(); showToast('+250 Pièces, +75 Iso-8, +150 Orbes !');
+    });
+
+    document.getElementById('btn-dialogue-next').addEventListener('click', () => { AudioFX.play('tap'); stepDialogue(); });
+    document.getElementById('btn-dialogue-skip').addEventListener('click', () => { dialQueue = []; stepDialogue(); });
+
+    document.getElementById('btn-toggle-cutout').addEventListener('click', () => {
+      AudioFX.play('tap'); state.cutoutEnabled = !state.cutoutEnabled;
+      document.getElementById('cutout-badge').textContent = state.cutoutEnabled ? '✂️' : '🖼️';
+      renderStoryTab(); renderHeroesTab();
+    });
+
+    document.getElementById('btn-mute').addEventListener('click', () => {
+      AudioFX.muted = !AudioFX.muted;
+      document.getElementById('icon-vol-on').classList.toggle('hidden', AudioFX.muted);
+      document.getElementById('icon-vol-off').classList.toggle('hidden', !AudioFX.muted);
+    });
+
+    document.querySelectorAll('.move-btn').forEach(btn => {
+      btn.addEventListener('pointerdown', (e) => {
+        if (state.battle.phase !== 'player_ready') return;
+        const move = btn.dataset.move;
+        if (move === 'ultimate' && getCurrentPlayerUltValue() < 100) return;
+        e.preventDefault();
+        beginDeterministicTurn('player', move, performance.now());
+      });
+    });
+
+    document.getElementById('btn-battle-exit').addEventListener('click', () => {
+      AudioFX.play('tap'); state.battle.phase = 'idle'; state.battle.activeTurn = null;
+      bEls.screenBattle.classList.add('hidden'); renderStoryTab();
+    });
+
+    document.getElementById('btn-replay').addEventListener('click', () => {
+      AudioFX.play('tap');
+      const enc = state.encounters.find(c => c.id === state.currentEncounterId) || state.pendingBossEncounter;
+      if (state.battle.mode === 'boss3d') {
+        const squad = state.battle.squad3.map(m => m.hero);
+        const boss = getScaledBoss3D(state.battle.enemyHero.id, state.battle.enemyHero.level);
+        launchBoss3DBattle(squad, boss, enc);
+      } else {
+        const champ = getScaledHero(state.player.championId);
+        const enemy = enc ? getScaledHero(enc.enemyId, enc.enemyLvl) : getScaledHero(state.battle.enemyHero.id, state.battle.enemyHero.level);
+        launchDuel(champ, enemy, enc);
+      }
+    });
+
+    document.getElementById('btn-back-story').addEventListener('click', () => {
+      AudioFX.play('tap'); document.getElementById('modal-result').classList.add('hidden');
+      bEls.screenBattle.classList.add('hidden'); state.battle.phase = 'idle'; switchTab('story');
+    });
+
+    (function loadThreeOptional() {
+      const s = document.createElement('script');
+      s.src = 'https://cdn.jsdelivr.net/npm/three@0.158.0/build/three.min.js';
+      s.async = true;
+      document.head.appendChild(s);
+    })();
+
+    (async function init() {
+      loadPlayer();
+      refreshRosterAndMeta();
+      await SpriteDB.loadAll();
+
+      updateHeaderHUD();
+      updateQuestDot();
+      renderStoryTab();
+      renderHeroesTab();
+      renderQuestsTab();
+    })();
+  </script>
+</body>
+</html>
